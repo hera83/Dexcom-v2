@@ -1,22 +1,25 @@
+using System.ComponentModel;
+
 namespace api.Dtos.Follow;
 
+[Description("Den sendte invitation. Følgeren står i følgerlisten med IsEnabled false, indtil invitationen er accepteret.")]
 public class InviteFollowResponseDto
 {
-    /// <summary>Den nye kontakts id hos Dexcom. Bruges i Follow/Delete.</summary>
+    [Description("Den nye kontakts id hos Dexcom. Bruges som contactId, hvis følgeren skal slettes igen (Follow/Delete).")]
     public Guid ContactId { get; set; }
 
-    /// <summary>Invitationens id (SubscriptionId i Follow/GetFollowers).</summary>
+    [Description("Invitationens id (SubscriptionId i følgerlisten).")]
     public Guid SubscriptionId { get; set; }
 
-    /// <summary>Følgerens navn i følgerlisten, som det blev sendt til Dexcom.</summary>
+    [Description("Følgerens navn i følgerlisten, som det blev sendt til Dexcom.")]
     public string ContactName { get; set; } = string.Empty;
 
-    /// <summary>Adressen, Dexcom har sendt invitationen til.</summary>
+    [Description("Adressen, Dexcom har sendt invitationen til.")]
     public string EmailAddress { get; set; } = string.Empty;
 
-    /// <summary>Det navn, følgeren ser medlemmet under.</summary>
+    [Description("Det navn, følgeren ser medlemmet under.")]
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>De alarmer, invitationen blev sendt med, i mmol/L.</summary>
+    [Description("De alarmer, invitationen blev sendt med, i mmol/L.")]
     public FollowAlertsDto Alerts { get; set; } = new();
 }

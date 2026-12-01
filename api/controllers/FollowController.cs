@@ -10,7 +10,7 @@ namespace api.Controllers;
 // Følgere på et familiemedlems Dexcom-konto. familyMemberId er medlemmets id fra Family, og familien er standard-nøglen,
 // der kalder. Et medlem i en anden familie giver 404. Følgerne gemmes ikke i app.db, men hentes fra Dexcom ved hvert kald.
 [ApiController]
-[Route("[controller]/[action]")]
+[Route("api/[controller]/[action]")]
 [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
 public class FollowController(IFamilyMemberManager familyMemberManager) : ControllerBase
 {

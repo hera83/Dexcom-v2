@@ -1,20 +1,22 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace api.Dtos.Family;
 
+[Description("Et nyt medlem med medlemmets eget Dexcom-login. Login tjekkes hos Dexcom, før medlemmet gemmes.")]
 public class CreateFamilyRequestDto
 {
-    /// <summary>Medlemmets navn i familien, fx Emma. Unikt i familien.</summary>
+    [Description("Medlemmets navn i familien, fx Emma. Unikt i familien.")]
     [Required]
     [StringLength(200)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Sensorbærerens Dexcom-brugernavn, e-mail eller telefonnummer med + og landekode (fx +4512345678).</summary>
+    [Description("Sensorbærerens Dexcom-brugernavn, e-mail eller telefonnummer med + og landekode (fx +4512345678).")]
     [Required]
     [StringLength(200)]
     public string AccountName { get; set; } = string.Empty;
 
-    /// <summary>Dexcom-adgangskoden. Gemmes krypteret og vises aldrig igen.</summary>
+    [Description("Dexcom-adgangskoden. Gemmes krypteret og vises aldrig igen.")]
     [Required]
     [StringLength(200)]
     public string Password { get; set; } = string.Empty;

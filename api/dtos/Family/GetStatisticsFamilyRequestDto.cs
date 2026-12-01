@@ -1,24 +1,26 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using api.Extensions;
 
 namespace api.Dtos.Family;
 
+[Description("Periode og interval til statistikken. Alle felter er valgfrie: standard er de seneste 14 dage og 3.9-10.0 mmol/L, og perioden må højst være 90 dage.")]
 public class GetStatisticsFamilyRequestDto : IValidatableObject
 {
     public static readonly TimeSpan DefaultPeriod = TimeSpan.FromDays(14);
     public static readonly TimeSpan MaxPeriod = TimeSpan.FromDays(90);
 
-    /// <summary>Fra og med dette tidspunkt (UTC). Standard: 14 dage før ToUtc.</summary>
+    [Description("Fra og med dette tidspunkt (UTC, ISO 8601). Standard: 14 dage før ToUtc.")]
     public DateTime? FromUtc { get; set; }
 
-    /// <summary>Til, men ikke med, dette tidspunkt (UTC). Standard: nu.</summary>
+    [Description("Til, men ikke med, dette tidspunkt (UTC, ISO 8601). Standard: nu.")]
     public DateTime? ToUtc { get; set; }
 
-    /// <summary>Intervallets nedre grænse i mmol/L (fra og med). Standard 3.9.</summary>
+    [Description("Intervallets nedre grænse i mmol/L (fra og med), 2.0-25.0. Standard 3.9. Skal være mindre end High.")]
     [Range(2.0, 25.0)]
     public double Low { get; set; } = 3.9;
 
-    /// <summary>Intervallets øvre grænse i mmol/L (til og med). Standard 10.0.</summary>
+    [Description("Intervallets øvre grænse i mmol/L (til og med), 2.0-25.0. Standard 10.0.")]
     [Range(2.0, 25.0)]
     public double High { get; set; } = 10.0;
 

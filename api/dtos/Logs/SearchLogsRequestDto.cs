@@ -1,24 +1,28 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace api.Dtos.Logs;
 
+[Description("Søgning i API'ets log. Alle felter er valgfrie.")]
 public class SearchLogsRequestDto
 {
-    /// <summary>Præcist Serilog-niveau, fx Information, Warning eller Error.</summary>
+    [Description("Præcist Serilog-niveau, fx Information, Warning eller Error.")]
     public string? Level { get; set; }
 
-    /// <summary>Tekst, som den renderede besked skal indeholde. % og _ søges bogstaveligt.</summary>
+    [Description("Tekst, som den renderede besked skal indeholde. % og _ søges bogstaveligt.")]
     public string? Text { get; set; }
 
-    /// <summary>Fra og med dette tidspunkt (UTC).</summary>
+    [Description("Fra og med dette tidspunkt (UTC).")]
     public DateTime? FromUtc { get; set; }
 
-    /// <summary>Til, men ikke med, dette tidspunkt (UTC).</summary>
+    [Description("Til, men ikke med, dette tidspunkt (UTC).")]
     public DateTime? ToUtc { get; set; }
 
+    [Description("Sidenummer, mindst 1. Standard 1.")]
     [Range(1, int.MaxValue)]
     public int Page { get; set; } = 1;
 
+    [Description("Linjer pr. side, 1-500. Standard 50.")]
     [Range(1, 500)]
     public int PageSize { get; set; } = 50;
 }

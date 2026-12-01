@@ -1,25 +1,27 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace api.Dtos.Follow;
 
+[Description("En ny følger til medlemmets Dexcom-konto. Dexcom sender invitationen som e-mail med det samme.")]
 public class InviteFollowRequestDto : IValidatableObject
 {
-    /// <summary>Følgerens navn i medlemmets følgerliste, fx Mormor. Skal være unikt på medlemmets Dexcom-konto.</summary>
+    [Description("Følgerens navn i medlemmets følgerliste, fx Mormor. Skal være unikt på medlemmets Dexcom-konto (store og små bogstaver tæller ikke).")]
     [Required]
     [StringLength(200)]
     public string ContactName { get; set; } = string.Empty;
 
-    /// <summary>Følgerens e-mailadresse. Dexcom sender invitationen hertil med det samme.</summary>
+    [Description("Følgerens e-mailadresse. Dexcom sender invitationen hertil med det samme.")]
     [Required]
     [EmailAddress]
     [StringLength(254)]
     public string EmailAddress { get; set; } = string.Empty;
 
-    /// <summary>Det navn, følgeren ser medlemmet under, og som står i invitationens e-mail. Standard: medlemmets navn i familien.</summary>
+    [Description("Det navn, følgeren ser medlemmet under, og som står i invitationens e-mail. Standard: medlemmets navn i familien.")]
     [StringLength(200)]
     public string? DisplayName { get; set; }
 
-    /// <summary>Følgerens alarmer. Udeladte alarmer og felter får standardværdierne fra Dexcoms egen app.</summary>
+    [Description("Følgerens alarmer. Udeladte alarmer og felter får standardværdierne fra Dexcoms egen app.")]
     public FollowAlertsDto? Alerts { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

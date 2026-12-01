@@ -1,41 +1,40 @@
+using System.ComponentModel;
+
 namespace api.Dtos.Follow;
 
-/// <summary>Én følger eller invitation på medlemmets Dexcom-konto.</summary>
+[Description("Én følger eller invitation på medlemmets Dexcom-konto. Navne og e-mailadresser er persondata.")]
 public class GetFollowersFollowResponseDto
 {
-    /// <summary>Kontaktens id hos Dexcom. Bruges i Follow/Delete.</summary>
+    [Description("Kontaktens id hos Dexcom. Bruges som contactId, når følgeren skal slettes (Follow/Delete).")]
     public Guid ContactId { get; set; }
 
-    /// <summary>Følgerens navn i medlemmets følgerliste.</summary>
+    [Description("Følgerens navn i medlemmets følgerliste, fx Mormor.")]
     public string ContactName { get; set; } = string.Empty;
 
-    /// <summary>Det navn, følgeren ser medlemmet under.</summary>
+    [Description("Det navn, følgeren ser medlemmet under.")]
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>Om følgeren får data. false for en invitation, der ikke er accepteret, og for en følger, der er slået fra.</summary>
+    [Description("Om følgeren får data. false for en invitation, der ikke er accepteret, og for en følger, der er slået fra i Dexcom-appen.")]
     public bool IsEnabled { get; set; }
 
-    /// <summary>
-    /// Tilstanden som Dexcoms tal. Betydningen kendes ikke sikkert. Set indtil nu: 2 for en invitation, der ikke er
-    /// accepteret, 6 for en følger, der er slået til, og 7 for en følger, der er slået fra.
-    /// </summary>
+    [Description("Tilstanden som Dexcoms tal. Betydningen kendes ikke sikkert. Set indtil nu: 2 for en invitation, der ikke er accepteret, 6 for en følger, der er slået til, og 7 for en følger, der er slået fra.")]
     public int State { get; set; }
 
-    /// <summary>Dexcoms felt IsMonitoringSessionActive for følgeren.</summary>
+    [Description("Dexcoms felt IsMonitoringSessionActive for følgeren.")]
     public bool IsMonitoringSessionActive { get; set; }
 
-    /// <summary>Følgerens rettigheder som Dexcoms tal. 1 betyder, at følgeren kan se grafen.</summary>
+    [Description("Følgerens rettigheder som Dexcoms tal. 1 betyder, at følgeren kan se grafen.")]
     public int Permissions { get; set; }
 
-    /// <summary>Abonnementets eller invitationens id hos Dexcom.</summary>
+    [Description("Abonnementets eller invitationens id hos Dexcom.")]
     public Guid SubscriptionId { get; set; }
 
-    /// <summary>Hvornår følgeren blev inviteret (UTC).</summary>
+    [Description("Hvornår følgeren blev inviteret (UTC).")]
     public DateTime? CreatedAt { get; set; }
 
-    /// <summary>Hvornår følgeren sidst blev ændret hos Dexcom (UTC).</summary>
+    [Description("Hvornår følgeren sidst blev ændret hos Dexcom (UTC).")]
     public DateTime? ModifiedAt { get; set; }
 
-    /// <summary>Hvornår invitationen udløber (UTC), ca. 7 dage efter den blev sendt.</summary>
+    [Description("Hvornår invitationen udløber (UTC), ca. 7 dage efter den blev sendt. Har kun betydning, mens den ikke er accepteret.")]
     public DateTime? InviteExpiresAt { get; set; }
 }

@@ -1,14 +1,16 @@
+using System.ComponentModel;
+
 namespace api.Dtos.Family;
 
-/// <summary>Én glukoseværdi i mmol/L.</summary>
+[Description("Én glukoseværdi i mmol/L. Sensoren måler én gang pr. 5 minutter.")]
 public class GlucoseValueDto
 {
-    /// <summary>Målingens tidspunkt (UTC).</summary>
+    [Description("Målingens tidspunkt (UTC).")]
     public DateTime TimestampUtc { get; set; }
 
-    /// <summary>Værdien i mmol/L med én decimal.</summary>
+    [Description("Værdien i mmol/L med én decimal.")]
     public decimal Value { get; set; }
 
-    /// <summary>Trendpilen: DoubleUp, SingleUp, FortyFiveUp, Flat, FortyFiveDown, SingleDown, DoubleDown, NotComputable, RateOutOfRange, None eller Unknown.</summary>
+    [Description("Dexcoms trendpil: DoubleUp (stiger hurtigt), SingleUp, FortyFiveUp, Flat (stabil), FortyFiveDown, SingleDown, DoubleDown (falder hurtigt), NotComputable, RateOutOfRange, None eller Unknown.")]
     public string Trend { get; set; } = string.Empty;
 }

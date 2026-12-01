@@ -1,30 +1,40 @@
+using System.ComponentModel;
+
 namespace api.Dtos.Family;
 
+[Description("Det nye medlem og antallet af værdier, der blev hentet fra Dexcom.")]
 public class CreateFamilyResponseDto
 {
+    [Description("Medlemmets id (GUID). Bruges som id og familyMemberId i de andre kald.")]
     public Guid Id { get; set; }
+
+    [Description("Medlemmets navn i familien, fx Emma.")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Dexcom-brugernavnet, eller null, hvis det ikke kan læses (fx efter et nyt Family:EncryptionKey).</summary>
+    [Description("Medlemmets Dexcom-brugernavn, e-mail eller telefonnummer, eller null, hvis det ikke kan læses (fx efter et nyt Family:EncryptionKey).")]
     public string? AccountName { get; set; }
 
-    /// <summary>Active (data hentes) eller Passive (login virker ikke).</summary>
+    [Description("Active (værdierne hentes fra Dexcom) eller Passive (Dexcom afviser login, og der hentes ingen nye værdier).")]
     public string Status { get; set; } = string.Empty;
 
-    /// <summary>Hvorfor medlemmet er passivt: InvalidCredentials, AccountLocked eller CredentialsUnreadable. Ellers null.</summary>
+    [Description("Hvorfor medlemmet er passivt: InvalidCredentials (forkert login), AccountLocked (kontoen er låst) eller CredentialsUnreadable (det gemte login kan ikke læses). null for et aktivt medlem.")]
     public string? StatusReason { get; set; }
 
+    [Description("Hvornår Status sidst skiftede (UTC).")]
     public DateTime StatusChangedAt { get; set; }
 
-    /// <summary>Tidspunktet for den nyeste gemte værdi (UTC), eller null.</summary>
+    [Description("Tidspunktet for den nyeste gemte glukoseværdi (UTC), eller null, hvis der ingen værdier er.")]
     public DateTime? LastReadingAt { get; set; }
 
-    /// <summary>Den sidste vellykkede hentning fra Dexcom (UTC), eller null.</summary>
+    [Description("Den sidste vellykkede hentning fra Dexcom (UTC), eller null.")]
     public DateTime? LastSyncAt { get; set; }
 
+    [Description("Hvornår medlemmet blev tilføjet (UTC).")]
     public DateTime CreatedAt { get; set; }
+
+    [Description("Hvornår medlemmet sidst blev ændret (UTC).")]
     public DateTime UpdatedAt { get; set; }
 
-    /// <summary>Antal værdier, der blev hentet fra Dexcom og gemt. 0 kan betyde, at deling er slået fra hos Dexcom.</summary>
+    [Description("Antal værdier fra det seneste døgn, der blev hentet fra Dexcom og gemt. 0 kan betyde, at deling er slået fra hos Dexcom.")]
     public int ImportedReadings { get; set; }
 }

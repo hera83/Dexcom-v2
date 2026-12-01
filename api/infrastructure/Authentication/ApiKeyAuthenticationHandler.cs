@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using api.Infrastructure.Routing;
 using api.Repositories.ApiKeys.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
@@ -51,9 +52,12 @@ public class ApiKeyAuthenticationHandler(
         WriteProblemAsync(StatusCodes.Status401Unauthorized, "API-nøgle mangler eller er ugyldig",
             $"Send en gyldig nøgle i headeren {ApiKeyAuthenticationOptions.HeaderName}.");
 
+    // Forklar, at master-nøglen ikke virker på /mcp (mcp.md).
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
         WriteProblemAsync(StatusCodes.Status403Forbidden, "Ingen adgang",
-            "API-nøglen har ikke rettighed til dette endpoint.");
+            McpPath.IsMcpRequest(Context)
+                ? "MCP kræver en udstedt API-nøgle (Keys/Create). Master-nøglen virker kun på API'et."
+                : "API-nøglen har ikke rettighed til dette endpoint.");
 
     private AuthenticateResult Success(params Claim[] claims)
     {

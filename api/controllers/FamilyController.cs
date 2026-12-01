@@ -11,7 +11,7 @@ namespace api.Controllers;
 // Familien er standard-nøglen, der kalder, og familiens navn er nøglens navn. Familier administreres i KeysController.
 // Her administreres kun familiens medlemmer. Et medlem i en anden familie giver 404, ligesom et medlem, der ikke findes.
 [ApiController]
-[Route("[controller]/[action]")]
+[Route("api/[controller]/[action]")]
 [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
 public class FamilyController(
     IFamilyMemberRepository familyMemberRepository,
