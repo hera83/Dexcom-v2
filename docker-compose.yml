@@ -1,0 +1,20 @@
+# Dexcom v2: API og MCP på port 5000. Kopiér .env.example til .env, udfyld værdierne, og start med: docker compose up -d --build
+# Containeren kører kun http. Sæt en reverse proxy med https foran, og slå buffering fra for /mcp.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      - "5000:5000"
+    env_file: .env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+    volumes:
+      - api_app_dbs:/app/app_dbs
+      - api_app_files:/app/app_files
+    restart: unless-stopped
+
+volumes:
+  api_app_dbs:
+  api_app_files:
