@@ -1,0 +1,906 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Dexcom Share (uofficielt)",
+    "version": "1.0.0",
+    "description": "Uofficiel beskrivelse af Dexcom Share (ShareWebServices), som `DexcomService` i `api/services/Dexcom/` kalder det. Dexcom har hverken dokumentation eller en spec for Share. Alt her kommer fra servicens kode og testene mod Dexcom 2026-11-11 (step 07-09), og det, der ikke er afprøvet, står som \"ikke afprøvet\". Fejloversættelse, faldgruber og kilder står i `Documents/Dexcom.md`.\n\nFilen har kun de 10 kald, servicen bruger.\n\n## Brug i Postman\n1. **Import** → vælg filen → **View Import Settings** → sæt **Parameter generation** til **Example** og **Folder organization** til **Tags**. Ellers bliver felterne `<string>`, `<uuid>` og `<integer>` i stedet for variablerne nedenfor, og hvert kald kommer i sin egen mappe.\n2. Opret et environment med variablerne i tabellen. `baseUrl` (serveren uden for USA) kommer med fra filen som variabel i samlingen, og `baseUrl1` er serveren i USA.\n3. Kør **AuthenticatePublisherAccount**, og læg svaret i `accountId`. Kør **LoginPublisherAccountById**, og læg svaret i `sessionId`. Svarene er id'er i anførselstegn, og variablerne skal have dem uden anførselstegn.\n4. Brug kaldene i **Publisher** med samme `sessionId`, til Dexcom svarer `SessionNotValid` eller `SessionIdNotFound` (efter højst ca. 24 timer). Log så ind igen med trin 2.\n\n| Variabel | Indhold |\n|---|---|\n| `accountName` | Sensorbærerens Dexcom-brugernavn, e-mailadresse eller telefonnummer med + og landekode |\n| `password` | Sensorbærerens Dexcom-adgangskode |\n| `applicationId` | Dexcom Share-appens application ID: værdien af `Dexcom:ApplicationId` i `api/appsettings.Development.json` |\n| `accountId` | Svaret fra AuthenticatePublisherAccount |\n| `sessionId` | Svaret fra LoginPublisherAccountById |\n| `contactName`, `emailAddress` | Den nye følgers navn og e-mailadresse (kun følger-kaldene) |\n| `displayName` | Det navn, følgeren ser sensorbæreren under (kun CreateSubscriptionInvitation) |\n| `contactId` | `ContactId` fra ListPublisherAccountSubscriptions eller svaret fra CreateContact |\n\nEksemplerne i requests er Postman-variabler og passer derfor ikke til skemaernes format (fx `uuid`). Eksemplerne i svar er opdigtede.\n\n## Pas på\n- **Kontolås:** flere forkerte logins i træk låser kontoen i ca. 10-15 minutter, også i Dexcom-appen. Prøv ikke igen efter et afvist login, og log ikke ind før hvert kald.\n- **Kald, der ændrer kontoen:** CreateContact, CreateSubscriptionInvitation (Dexcom sender straks en e-mail) og DeleteContact (følgeren mister data og alarmer med det samme). Alle andre kald læser kun.\n- **Secrets og persondata i Postman:** læg adgangskoden i Postman Vault eller kun som lokal værdi i environmentet, så den ikke synkroniseres til Postmans sky. Gem ikke svar med rigtige data (glukoseværdier, følgernes navne) som examples i samlingen.\n- **Uofficielt API:** Dexcom kan ændre eller lukke det uden varsel.\n\n## Fejl\nDexcom svarer HTTP 500 med `{ \"Code\", \"Message\", \"SubCode\", \"TypeName\" }` på alle fejl, og `Code` siger, hvad der er galt. Eksemplerne viser de koder, servicen kender, med servicens oversættelse i overskriften. Teksten i `Message` er en pladsholder. Servicen håndterer desuden 401 uden kode (et afvist login eller en udløbet session) og 429 (for mange kald).\n\nGrænser og påkrævede felter i skemaerne er dem, servicen tjekker og sender. Hvad Dexcom selv kræver, er kun afprøvet, hvor beskrivelsen siger det."
+  },
+  "externalDocs": {
+    "description": "Gisten med Share-endpoints og kommentarer 2015-2025, den vigtigste kilde (flere kilder i Dexcom.md)",
+    "url": "https://gist.github.com/StephenBlackWasAlreadyTaken/adb0525344bedade1e25"
+  },
+  "servers": [
+    {
+      "url": "https://shareous1.dexcom.com/ShareWebServices/Services",
+      "description": "Uden for USA, bl.a. Danmark (Dexcom:BaseUrl). Den eneste server, der er afprøvet."
+    },
+    {
+      "url": "https://share2.dexcom.com/ShareWebServices/Services",
+      "description": "USA (fra pydexcom og xDrip). Ikke afprøvet."
+    }
+  ],
+  "tags": [
+    {
+      "name": "General",
+      "description": "Kald uden session: serverens tid og login i to trin."
+    },
+    {
+      "name": "Publisher",
+      "description": "Kald for sensorbærerens egen konto (\"publisher\") med session-id'et fra login trin 2 i `sessionId`. Alle er POST, også dem, der kun læser. Servicen sender `{}` som body, når kaldet ikke har data."
+    }
+  ],
+  "paths": {
+    "/General/SystemUtcTime": {
+      "get": {
+        "tags": ["General"],
+        "summary": "SystemUtcTime – serverens tid",
+        "operationId": "GetSystemUtcTime",
+        "description": "Dexcom-serverens ur. Kræver hverken login eller session, så kaldet er godt til at se, om serveren svarer.\n\nServicen: `GetSystemUtcTimeAsync`. Afprøvet 2026-11-11 (step 08): serverens ur afveg 0,2 sekunder fra det lokale ur.",
+        "parameters": [
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Serverens tid i UTC",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DexcomDateObject" },
+                "example": { "DateTime": "/Date(1794398400000)/", "OffsetMinutes": 0 }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/DexcomError" }
+        }
+      }
+    },
+    "/General/AuthenticatePublisherAccount": {
+      "post": {
+        "tags": ["General"],
+        "summary": "AuthenticatePublisherAccount – login trin 1",
+        "operationId": "AuthenticatePublisherAccount",
+        "description": "Giver konto-id'et for sensorbærerens login. Læg svaret (uden anførselstegn) i `accountId`.\n\n- `accountName` kan være brugernavnet, e-mailadressen eller telefonnummeret med + og landekode (fx `+4512345678`). Servicen fjerner mellemrum før og efter.\n- Konto-id'et kan også tages fra URL'en på Dexcoms kontoside, så trin 1 kan springes over.\n- Nul-GUID'en i svaret betyder et afvist login, også når status er 200.\n\n**Kontolås:** flere forkerte logins i træk låser kontoen i ca. 10-15 minutter. Prøv ikke igen efter et afvist login.\n\nServicen: `AuthenticatePublisherAccountAsync`. Afprøvet 2026-11-11 (step 07).",
+        "parameters": [
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthenticatePublisherAccountRequest" },
+              "example": {
+                "accountName": "{{accountName}}",
+                "password": "{{password}}",
+                "applicationId": "{{applicationId}}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Konto-id'et som JSON-streng (nul-GUID'en ved afvist login)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Identifier" },
+                "examples": {
+                  "accountId": {
+                    "summary": "Konto-id'et",
+                    "value": "a1b2c3d4-0000-4000-8000-000000000001"
+                  },
+                  "rejected": {
+                    "summary": "Afvist login (servicen: 400 InvalidCredentials)",
+                    "value": "00000000-0000-0000-0000-000000000000"
+                  }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/LoginError" }
+        }
+      }
+    },
+    "/General/LoginPublisherAccountById": {
+      "post": {
+        "tags": ["General"],
+        "summary": "LoginPublisherAccountById – login trin 2",
+        "operationId": "LoginPublisherAccountById",
+        "description": "Giver session-id'et, som alle kald i Publisher skal have. Læg svaret (uden anførselstegn) i `sessionId`.\n\n- Sessionen gælder i højst ca. 24 timer og kortere ved inaktivitet. Genbrug den, til Dexcom svarer `SessionNotValid` eller `SessionIdNotFound`, i stedet for at logge ind før hvert kald.\n- Nul-GUID'en i svaret betyder et afvist login, også når status er 200.\n- `LoginPublisherAccountByName` (login i ét trin) bruges ikke af servicen, fordi den er upålidelig (se `Dexcom.md`).\n\nServicen: `LoginPublisherAccountByIdAsync`. Afprøvet 2026-11-11 (step 07).",
+        "parameters": [
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginPublisherAccountByIdRequest" },
+              "example": {
+                "accountId": "{{accountId}}",
+                "password": "{{password}}",
+                "applicationId": "{{applicationId}}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session-id'et som JSON-streng (nul-GUID'en ved afvist login)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Identifier" },
+                "examples": {
+                  "sessionId": {
+                    "summary": "Session-id'et",
+                    "value": "a1b2c3d4-0000-4000-8000-000000000002"
+                  },
+                  "rejected": {
+                    "summary": "Afvist login (servicen: 400 InvalidCredentials)",
+                    "value": "00000000-0000-0000-0000-000000000000"
+                  }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/LoginError" }
+        }
+      }
+    },
+    "/Publisher/ReadPublisherLatestGlucoseValues": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "ReadPublisherLatestGlucoseValues – glukoseværdier",
+        "operationId": "ReadPublisherLatestGlucoseValues",
+        "description": "De seneste glukoseværdier, nyeste først. En tom liste er et normalt svar: der er ingen værdier i perioden, deling er slået fra i Dexcom-appen, eller kontoen har ingen følgere.\n\n- Én værdi pr. 5 minutter: `minutes=1440&maxCount=288` gav 288 værdier over 23,9 timer.\n- **Kun det seneste døgn:** `minutes` op til 129600 (90 dage) og `maxCount` op til 25920 gav uden fejl de samme 288 værdier. Ældre data kan ikke hentes via Share.\n- `Value` er i mg/dL (mmol/L = mg/dL / 18).\n\nServicen: `ReadPublisherLatestGlucoseValuesAsync`. Afprøvet 2026-11-11 (step 07).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/minutes" },
+          { "$ref": "#/components/parameters/maxCount" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Værdierne, nyeste først",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/GlucoseValue" }
+                },
+                "examples": {
+                  "values": {
+                    "summary": "To værdier med 5 minutters mellemrum",
+                    "value": [
+                      {
+                        "WT": "Date(1794398400000)",
+                        "ST": "Date(1794398400000)",
+                        "DT": "Date(1794398400000+0100)",
+                        "Value": 112,
+                        "Trend": "Flat"
+                      },
+                      {
+                        "WT": "Date(1794398100000)",
+                        "ST": "Date(1794398100000)",
+                        "DT": "Date(1794398100000+0100)",
+                        "Value": 108,
+                        "Trend": "FortyFiveUp"
+                      }
+                    ]
+                  },
+                  "empty": {
+                    "summary": "Ingen værdier i perioden",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/PublisherError" }
+        }
+      }
+    },
+    "/Publisher/IsRemoteMonitoringSessionActive": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "IsRemoteMonitoringSessionActive – deles der data",
+        "operationId": "IsRemoteMonitoringSessionActive",
+        "description": "`true`, når kontoen har en aktiv fjernovervågning, dvs. at Dexcom-appen eller en modtager deler data. Svaret er `true` eller `false` uden anførselstegn.\n\nServicen: `IsRemoteMonitoringSessionActiveAsync`. Afprøvet 2026-11-11 (step 08).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Om kontoen deler data",
+            "content": {
+              "application/json": {
+                "schema": { "type": "boolean" },
+                "example": true
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/PublisherError" }
+        }
+      }
+    },
+    "/Publisher/ListPublisherAccountSubscriptions": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "ListPublisherAccountSubscriptions – følgere og invitationer",
+        "operationId": "ListPublisherAccountSubscriptions",
+        "description": "Kontoens følgere og invitationer. Indeholder persondata (følgernes navne).\n\n- En kontakt, der ikke er inviteret, er ikke med i listen, men DoesContactExistByName finder den.\n- `State` og `IsEnabled` set indtil nu: 2 og `false` for en invitation, der ikke er accepteret, 6 og `true` for en følger, der er slået til, og 7 og `false` for en følger, der er slået fra i Dexcom-appen. Kaldet, der slår en følger til og fra, er ikke fundet (step 11).\n- Datoerne er objekter med `DateTime` (`/Date(<ms>)/`) og `OffsetMinutes`.\n\nServicen: `ListPublisherAccountSubscriptionsAsync`. Afprøvet 2026-11-11 (step 08 og 09).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Følgere og invitationer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Subscription" }
+                },
+                "examples": {
+                  "subscriptions": {
+                    "summary": "En følger, der er slået til, og en ny invitation",
+                    "value": [
+                      {
+                        "ContactId": "a1b2c3d4-0000-4000-8000-000000000003",
+                        "ContactName": "Anne",
+                        "DisplayName": "Emma",
+                        "IsEnabled": true,
+                        "IsMonitoringSessionActive": true,
+                        "Permissions": 1,
+                        "State": 6,
+                        "SubscriberId": "a1b2c3d4-0000-4000-8000-000000000005",
+                        "SubscriptionId": "a1b2c3d4-0000-4000-8000-000000000004",
+                        "InvitationId": "00000000-0000-0000-0000-000000000000",
+                        "DateTimeCreated": { "DateTime": "/Date(1762866000000)/", "OffsetMinutes": 0 },
+                        "DateTimeModified": { "DateTime": "/Date(1794398400000)/", "OffsetMinutes": 0 },
+                        "InviteExpires": { "DateTime": "/Date(1763456400000)/", "OffsetMinutes": 0 }
+                      },
+                      {
+                        "ContactId": "a1b2c3d4-0000-4000-8000-000000000006",
+                        "ContactName": "Bo",
+                        "DisplayName": "Emma",
+                        "IsEnabled": false,
+                        "IsMonitoringSessionActive": true,
+                        "Permissions": 1,
+                        "State": 2,
+                        "SubscriberId": "00000000-0000-0000-0000-000000000000",
+                        "SubscriptionId": "a1b2c3d4-0000-4000-8000-000000000007",
+                        "InvitationId": "00000000-0000-0000-0000-000000000000",
+                        "DateTimeCreated": { "DateTime": "/Date(1794398400000)/", "OffsetMinutes": 0 },
+                        "DateTimeModified": { "DateTime": "/Date(1794398400000)/", "OffsetMinutes": 0 },
+                        "InviteExpires": { "DateTime": "/Date(1794988800000)/", "OffsetMinutes": 0 }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/PublisherError" }
+        }
+      }
+    },
+    "/Publisher/DoesContactExistByName": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "DoesContactExistByName – findes kontaktnavnet",
+        "operationId": "DoesContactExistByName",
+        "description": "`true`, hvis kontoen har en kontakt med navnet (`ContactName` i følgerlisten). Finder også kontakter, der ikke er inviteret endnu. Svaret er `true` eller `false` uden anførselstegn.\n\nDexcom skelner ikke mellem store og små bogstaver, men mellemrum før og efter tæller med: `Anne` finder ikke en kontakt, der hedder `Anne ` med et mellemrum til sidst.\n\nServicen: `DoesContactExistByNameAsync`. Afprøvet 2026-11-11 (step 08 og 09).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/contactName" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Om navnet findes",
+            "content": {
+              "application/json": {
+                "schema": { "type": "boolean" },
+                "example": true
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/PublisherError" }
+        }
+      }
+    },
+    "/Publisher/CreateContact": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "CreateContact – opret kontakt (ændrer kontoen)",
+        "operationId": "CreateContact",
+        "description": "**Ændrer kontoen.** Opretter en kontakt (en kommende følger) og giver kontakt-id'et. Sender ingen e-mail.\n\n- Navnet skal være unikt på kontoen (store og små bogstaver tæller ikke). Et navn, der findes, giver `ContactNameAlreadyExists`. Tjek først med DoesContactExistByName.\n- Kontakten er ikke med i følgerlisten, før den er inviteret. Invitér den med det samme med CreateSubscriptionInvitation, eller slet den igen med DeleteContact, så der ikke ligger en kontakt, som ikke kan ses i listen.\n- Servicen sender navnet præcis som givet og fjerner kun mellemrum før og efter e-mailadressen.\n\nServicen: `CreateContactAsync`. Afprøvet 2026-11-11 (step 09) med en testkontakt, der blev slettet igen.",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/contactName" },
+          { "$ref": "#/components/parameters/emailAddress" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Kontakt-id'et som JSON-streng",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Identifier" },
+                "example": "a1b2c3d4-0000-4000-8000-000000000003"
+              }
+            }
+          },
+          "500": {
+            "description": "Navnet findes, udløbet session eller afvist argument",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "ContactNameAlreadyExists": { "$ref": "#/components/examples/ContactNameAlreadyExists" },
+                  "SessionNotValid": { "$ref": "#/components/examples/SessionNotValid" },
+                  "SessionIdNotFound": { "$ref": "#/components/examples/SessionIdNotFound" },
+                  "InvalidArgument": { "$ref": "#/components/examples/InvalidArgument" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Publisher/CreateSubscriptionInvitation": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "CreateSubscriptionInvitation – invitér følger (sender e-mail)",
+        "operationId": "CreateSubscriptionInvitation",
+        "description": "**Ændrer kontoen og sender en e-mail.** Inviterer kontakten som følger og giver subscription-id'et (`SubscriptionId` i følgerlisten). Dexcom sender straks en e-mail til kontaktens adresse, og den kan ikke kaldes tilbage. Slet kontakten for at trække invitationen tilbage.\n\n- Body'en er i PascalCase og i samme rækkefølge som i Dexcoms egen app. Eksemplet er servicens standardalarmer, som er dem, Dexcoms egen app sendte ifølge gisten.\n- Varighederne er ISO 8601 (`PT0M`, `PT30M`, `PT1H`).\n- Bagefter står kontakten i følgerlisten med `State` 2, `IsEnabled` `false` og `InviteExpires` om ca. 7 dage.\n- E-mailen kom 1-2 sekunder efter kaldet fra `noreply@mg.share2-dexcom.com` med emnet \"<DisplayName> tilføjede dig på Dexcom SHARE\" på kontoens sprog.\n\nServicen: `CreateSubscriptionInvitationAsync`. Afprøvet 2026-11-11 (step 09).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/contactId" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSubscriptionInvitationRequest" },
+              "example": {
+                "AlertSettings": {
+                  "HighAlert": {
+                    "MinValue": 200,
+                    "AlarmDelay": "PT1H",
+                    "AlertType": 1,
+                    "IsEnabled": false,
+                    "RealarmDelay": "PT2H",
+                    "Sound": "High.wav",
+                    "MaxValue": 401
+                  },
+                  "LowAlert": {
+                    "MinValue": 39,
+                    "AlarmDelay": "PT30M",
+                    "AlertType": 2,
+                    "IsEnabled": false,
+                    "RealarmDelay": "PT2H",
+                    "Sound": "Low.wav",
+                    "MaxValue": 70
+                  },
+                  "FixedLowAlert": {
+                    "MinValue": 39,
+                    "AlarmDelay": "PT0M",
+                    "AlertType": 3,
+                    "IsEnabled": true,
+                    "RealarmDelay": "PT30M",
+                    "Sound": "UrgentLow.wav",
+                    "MaxValue": 55
+                  },
+                  "NoDataAlert": {
+                    "MinValue": 39,
+                    "AlarmDelay": "PT1H",
+                    "AlertType": 4,
+                    "IsEnabled": false,
+                    "RealarmDelay": "PT0M",
+                    "Sound": "NoData.wav",
+                    "MaxValue": 401
+                  }
+                },
+                "Permissions": 1,
+                "DisplayName": "{{displayName}}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subscription-id'et som JSON-streng",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Identifier" },
+                "example": "a1b2c3d4-0000-4000-8000-000000000004"
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/PublisherError" }
+        }
+      }
+    },
+    "/Publisher/DeleteContact": {
+      "post": {
+        "tags": ["Publisher"],
+        "summary": "DeleteContact – slet følger (ændrer kontoen)",
+        "operationId": "DeleteContact",
+        "description": "**Ændrer kontoen.** Sletter kontakten og dermed følgeren eller invitationen med det samme. Følgeren får hverken data eller alarmer mere. Brug `ContactId` fra følgerlisten, aldrig et navn alene.\n\n- Svaret er 200 uden body. Navnet er ledigt igen med det samme, og der sendes ingen e-mail.\n- En kontakt, der allerede er slettet, giver `ContactAlreadyDeleted`. Et kontakt-id, der aldrig har fandtes, er ikke afprøvet.\n\nServicen: `DeleteContactAsync`. Afprøvet 2026-11-11 (step 09).",
+        "parameters": [
+          { "$ref": "#/components/parameters/sessionId" },
+          { "$ref": "#/components/parameters/contactId" },
+          { "$ref": "#/components/parameters/UserAgent" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/EmptyBody" },
+        "responses": {
+          "200": {
+            "description": "Kontakten er slettet (ingen body)"
+          },
+          "500": {
+            "description": "Allerede slettet, udløbet session eller afvist argument",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "ContactAlreadyDeleted": { "$ref": "#/components/examples/ContactAlreadyDeleted" },
+                  "SessionNotValid": { "$ref": "#/components/examples/SessionNotValid" },
+                  "SessionIdNotFound": { "$ref": "#/components/examples/SessionIdNotFound" },
+                  "InvalidArgument": { "$ref": "#/components/examples/InvalidArgument" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "sessionId": {
+        "name": "sessionId",
+        "in": "query",
+        "required": true,
+        "description": "Session-id'et fra LoginPublisherAccountById. Gælder i højst ca. 24 timer og kortere ved inaktivitet.",
+        "schema": { "type": "string", "format": "uuid" },
+        "example": "{{sessionId}}"
+      },
+      "minutes": {
+        "name": "minutes",
+        "in": "query",
+        "required": false,
+        "description": "Hvor langt tilbage der hentes, i minutter. Servicen tillader 1-1440 og sender 10, når kalderen ikke vælger andet. Dexcom tog imod op til 129600 uden fejl, men gav stadig kun det seneste døgn. Hvad Dexcom gør uden parameteren, er ikke afprøvet.",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "example": 10
+      },
+      "maxCount": {
+        "name": "maxCount",
+        "in": "query",
+        "required": false,
+        "description": "Højst så mange værdier. Servicen tillader 1-288 og sender 1, når kalderen ikke vælger andet. Dexcom har én værdi pr. 5 minutter, så 288 er et døgn. Dexcom tog imod op til 25920 uden fejl. Hvad Dexcom gør uden parameteren, er ikke afprøvet.",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 288 },
+        "example": 1
+      },
+      "contactName": {
+        "name": "contactName",
+        "in": "query",
+        "required": true,
+        "description": "Kontaktens navn, som det står i følgerlisten (`ContactName`). Sendes præcis som givet: store og små bogstaver tæller ikke, men mellemrum før og efter gør.",
+        "schema": { "type": "string", "minLength": 1 },
+        "example": "{{contactName}}"
+      },
+      "emailAddress": {
+        "name": "emailAddress",
+        "in": "query",
+        "required": true,
+        "description": "Kontaktens e-mailadresse (kun selve adressen). Invitationen fra CreateSubscriptionInvitation sendes hertil.",
+        "schema": { "type": "string", "format": "email" },
+        "example": "{{emailAddress}}"
+      },
+      "contactId": {
+        "name": "contactId",
+        "in": "query",
+        "required": true,
+        "description": "Kontaktens id: `ContactId` fra ListPublisherAccountSubscriptions eller svaret fra CreateContact.",
+        "schema": { "type": "string", "format": "uuid" },
+        "example": "{{contactId}}"
+      },
+      "UserAgent": {
+        "name": "User-Agent",
+        "in": "header",
+        "required": false,
+        "description": "Den User-Agent, servicen sender (fast i `DexcomHttpClientFactory`). Uden headeren sender Postman sin egen. Om Dexcom ser på den, er ikke afprøvet.",
+        "schema": { "type": "string" },
+        "example": "ShareWebServicesClient/1.0"
+      }
+    },
+    "requestBodies": {
+      "EmptyBody": {
+        "description": "Ingen data. Servicen sender `{}` (ligesom pydexcom). Om Dexcom kræver body'en, er ikke afprøvet.",
+        "content": {
+          "application/json": {
+            "schema": { "type": "object", "maxProperties": 0 },
+            "example": {}
+          }
+        }
+      }
+    },
+    "responses": {
+      "DexcomError": {
+        "description": "Dexcom-fejl med en kode i Code",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "LoginError": {
+        "description": "Afvist login eller låst konto",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "SSO_AuthenticatePasswordInvalid": { "$ref": "#/components/examples/SSO_AuthenticatePasswordInvalid" },
+              "SSO_AuthenticateAccountNotFound": { "$ref": "#/components/examples/SSO_AuthenticateAccountNotFound" },
+              "AccountPasswordInvalid": { "$ref": "#/components/examples/AccountPasswordInvalid" },
+              "SSO_InternalError": { "$ref": "#/components/examples/SSO_InternalError" },
+              "SSO_AuthenticateMaxAttemptsExceeded": { "$ref": "#/components/examples/SSO_AuthenticateMaxAttemptsExceeded" }
+            }
+          }
+        }
+      },
+      "PublisherError": {
+        "description": "Udløbet session eller afvist argument",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "SessionNotValid": { "$ref": "#/components/examples/SessionNotValid" },
+              "SessionIdNotFound": { "$ref": "#/components/examples/SessionIdNotFound" },
+              "InvalidArgument": { "$ref": "#/components/examples/InvalidArgument" }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "SessionNotValid": {
+        "summary": "Udløbet eller ukendt session (servicen: 400 SessionExpired)",
+        "value": { "Code": "SessionNotValid", "Message": "<Dexcoms tekst>" }
+      },
+      "SessionIdNotFound": {
+        "summary": "Udløbet eller ukendt session (servicen: 400 SessionExpired)",
+        "value": { "Code": "SessionIdNotFound", "Message": "<Dexcoms tekst>" }
+      },
+      "InvalidArgument": {
+        "summary": "Dexcom afviser et argument (servicen: 400 InvalidArgument)",
+        "value": { "Code": "InvalidArgument", "Message": "<Dexcoms tekst>" }
+      },
+      "SSO_AuthenticatePasswordInvalid": {
+        "summary": "Afvist login (servicen: 400 InvalidCredentials)",
+        "value": { "Code": "SSO_AuthenticatePasswordInvalid", "Message": "<Dexcoms tekst>" }
+      },
+      "SSO_AuthenticateAccountNotFound": {
+        "summary": "Afvist login (servicen: 400 InvalidCredentials)",
+        "value": { "Code": "SSO_AuthenticateAccountNotFound", "Message": "<Dexcoms tekst>" }
+      },
+      "AccountPasswordInvalid": {
+        "summary": "Afvist login (servicen: 400 InvalidCredentials)",
+        "value": { "Code": "AccountPasswordInvalid", "Message": "<Dexcoms tekst>" }
+      },
+      "SSO_InternalError": {
+        "summary": "Afvist login, når teksten har \"Cannot Authenticate\" (servicen: 400 InvalidCredentials)",
+        "value": { "Code": "SSO_InternalError", "Message": "Cannot Authenticate <…>" }
+      },
+      "SSO_AuthenticateMaxAttemptsExceeded": {
+        "summary": "Kontoen er låst i ca. 10-15 minutter (servicen: 429 AccountLocked)",
+        "description": "Dexcom staver også koden `SSO_AuthenticateMaxAttemptsExceeed`.",
+        "value": { "Code": "SSO_AuthenticateMaxAttemptsExceeded", "Message": "<Dexcoms tekst>" }
+      },
+      "ContactNameAlreadyExists": {
+        "summary": "Kontaktnavnet findes allerede (servicen: 409 ContactNameAlreadyExists)",
+        "value": { "Code": "ContactNameAlreadyExists", "Message": "<Dexcoms tekst>" }
+      },
+      "ContactAlreadyDeleted": {
+        "summary": "Kontakten er allerede slettet (servicen: DeleteContactAsync giver false)",
+        "value": { "Code": "ContactAlreadyDeleted", "Message": "<Dexcoms tekst>" }
+      }
+    },
+    "schemas": {
+      "Identifier": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Et id (GUID) som JSON-streng med anførselstegn. Servicen læser også et id uden anførselstegn."
+      },
+      "DexcomDate": {
+        "type": "string",
+        "description": "Dexcoms dato: `Date(<ms>)` eller `Date(<ms>+0100)`, hvor `<ms>` er millisekunder siden 1970 i UTC. En tidszone som `+0100` er kun offset og flytter ikke tidspunktet. Det ældre format `/Date(<ms>)/` læses også af servicen.",
+        "pattern": "^/?Date\\(-?\\d{1,15}([+-]\\d{4})?\\)/?$",
+        "example": "Date(1794398400000)"
+      },
+      "DexcomDateObject": {
+        "type": "object",
+        "description": "Dexcoms dato som objekt, som de ældre endpoints bruger. `OffsetMinutes` er kun offset og flytter ikke tidspunktet.",
+        "required": ["DateTime"],
+        "properties": {
+          "DateTime": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDate" }],
+            "description": "Tidspunktet i UTC, fx `/Date(1794398400000)/`.",
+            "example": "/Date(1794398400000)/"
+          },
+          "OffsetMinutes": {
+            "type": "integer",
+            "description": "Tidszonen i minutter. Var 0 i alle svar i testene.",
+            "example": 0
+          }
+        }
+      },
+      "GlucoseValue": {
+        "type": "object",
+        "description": "Én glukoseværdi. Servicen afviser hele svaret, hvis `WT`, `ST`, `DT` eller `Value` mangler i et element. Alle tre tidspunkter var det samme tidspunkt i testen.",
+        "required": ["WT", "ST", "DT", "Value"],
+        "properties": {
+          "WT": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDate" }],
+            "description": "WallTime: målingens tidspunkt i UTC. Servicen bruger det som målingens tidspunkt.",
+            "example": "Date(1794398400000)"
+          },
+          "ST": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDate" }],
+            "description": "SystemTime: enhedens systemtid i UTC.",
+            "example": "Date(1794398400000)"
+          },
+          "DT": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDate" }],
+            "description": "DisplayTime: tidspunktet med enhedens tidszone som offset (fx `+0100`).",
+            "example": "Date(1794398400000+0100)"
+          },
+          "Value": {
+            "type": "integer",
+            "description": "Glukoseværdien i mg/dL (mmol/L = mg/dL / 18). Kom som tekst en periode i 2021, og servicen læser begge dele. LOW og HIGH (under 40 og over 400) er ikke set i et svar endnu.",
+            "example": 112
+          },
+          "Trend": { "$ref": "#/components/schemas/GlucoseTrend" }
+        }
+      },
+      "GlucoseTrend": {
+        "description": "Trendpilen som navn (fx `Flat`). Det ældre format sendte tal: 0 `None`, 1 `DoubleUp` (↑↑), 2 `SingleUp` (↑), 3 `FortyFiveUp` (↗), 4 `Flat` (→), 5 `FortyFiveDown` (↘), 6 `SingleDown` (↓), 7 `DoubleDown` (↓↓), 8 `NotComputable` og 9 `RateOutOfRange`. Servicen læser begge formater uden forskel på store og små bogstaver og gør en ukendt eller manglende værdi til `Unknown` (servicens egen værdi).",
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": ["None", "DoubleUp", "SingleUp", "FortyFiveUp", "Flat", "FortyFiveDown", "SingleDown", "DoubleDown", "NotComputable", "RateOutOfRange"]
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          }
+        ],
+        "example": "Flat"
+      },
+      "Subscription": {
+        "type": "object",
+        "description": "Én følger eller invitation på kontoen. Indeholder persondata.",
+        "properties": {
+          "ContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Kontaktens id. Bruges til CreateSubscriptionInvitation og DeleteContact."
+          },
+          "ContactName": {
+            "type": "string",
+            "description": "Kontaktens navn (følgerens navn hos sensorbæreren). Unikt på kontoen."
+          },
+          "DisplayName": {
+            "type": "string",
+            "description": "Det navn, følgeren ser sensorbæreren under. Kan være sensorbærerens Dexcom-brugernavn."
+          },
+          "IsEnabled": {
+            "type": "boolean",
+            "description": "`true`, når følgeren får data. `false` for en invitation, der ikke er accepteret, og for en følger, der er slået fra."
+          },
+          "IsMonitoringSessionActive": {
+            "type": "boolean",
+            "description": "Ikke undersøgt nærmere."
+          },
+          "Permissions": {
+            "type": "integer",
+            "description": "Følgerens rettigheder som Dexcoms tal. Var 1 (kan se grafen) for alle følgere i testen."
+          },
+          "State": {
+            "type": "integer",
+            "description": "Tilstanden som Dexcoms tal. Set indtil nu: 2 (invitation, der ikke er accepteret), 6 (slået til) og 7 (slået fra). Betydningen kendes ikke sikkert."
+          },
+          "SubscriberId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Følgerens id hos Dexcom. Nul-GUID'en for en invitation, der ikke er accepteret, men var det også for én aktiv følger."
+          },
+          "SubscriptionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Abonnementets id. Det er svaret fra CreateSubscriptionInvitation."
+          },
+          "InvitationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Var nul-GUID'en for alle følgere og for en ny invitation i testen."
+          },
+          "DateTimeCreated": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDateObject" }],
+            "description": "Oprettet."
+          },
+          "DateTimeModified": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDateObject" }],
+            "description": "Sidst ændret."
+          },
+          "InviteExpires": {
+            "allOf": [{ "$ref": "#/components/schemas/DexcomDateObject" }],
+            "description": "Hvornår invitationen udløber: ca. 7 dage efter oprettelsen (6 dage og 20 timer i testen, også for de ældre følgere)."
+          }
+        }
+      },
+      "AuthenticatePublisherAccountRequest": {
+        "type": "object",
+        "description": "Login trin 1 i camelCase.",
+        "required": ["accountName", "password", "applicationId"],
+        "properties": {
+          "accountName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Brugernavnet, e-mailadressen eller telefonnummeret med + og landekode (fx `+4512345678`)."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "description": "Dexcom-adgangskoden."
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dexcom Share-appens application ID (`Dexcom:ApplicationId`)."
+          }
+        }
+      },
+      "LoginPublisherAccountByIdRequest": {
+        "type": "object",
+        "description": "Login trin 2 i camelCase.",
+        "required": ["accountId", "password", "applicationId"],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Konto-id'et fra AuthenticatePublisherAccount eller fra URL'en på Dexcoms kontoside."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "description": "Dexcom-adgangskoden."
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dexcom Share-appens application ID (`Dexcom:ApplicationId`)."
+          }
+        }
+      },
+      "CreateSubscriptionInvitationRequest": {
+        "type": "object",
+        "description": "Invitationen i PascalCase og i samme rækkefølge som i Dexcoms egen app.",
+        "required": ["AlertSettings", "Permissions", "DisplayName"],
+        "properties": {
+          "AlertSettings": { "$ref": "#/components/schemas/AlertSettings" },
+          "Permissions": {
+            "type": "integer",
+            "description": "Følgerens rettigheder som Dexcoms tal. Servicen sender 1 (følgeren kan se grafen). Andre værdier er ikke afprøvet."
+          },
+          "DisplayName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Det navn, følgeren ser sensorbæreren under (`DisplayName` i følgerlisten). Står også i e-mailens emne."
+          }
+        }
+      },
+      "AlertSettings": {
+        "type": "object",
+        "description": "Følgerens fire alarmer. Følgeren kan selv ændre dem i Dexcom Follow bagefter.",
+        "required": ["HighAlert", "LowAlert", "FixedLowAlert", "NoDataAlert"],
+        "properties": {
+          "HighAlert": {
+            "allOf": [{ "$ref": "#/components/schemas/Alert" }],
+            "description": "Høj (`AlertType` 1). Servicens standard: 200-401 mg/dL (over 200), `AlarmDelay` `PT1H`, `RealarmDelay` `PT2H`, `High.wav`, slået fra."
+          },
+          "LowAlert": {
+            "allOf": [{ "$ref": "#/components/schemas/Alert" }],
+            "description": "Lav (`AlertType` 2). Servicens standard: 39-70 mg/dL (under 70), `AlarmDelay` `PT30M`, `RealarmDelay` `PT2H`, `Low.wav`, slået fra."
+          },
+          "FixedLowAlert": {
+            "allOf": [{ "$ref": "#/components/schemas/Alert" }],
+            "description": "Akut lav (`AlertType` 3). Servicens standard: 39-55 mg/dL (under 55), `AlarmDelay` `PT0M`, `RealarmDelay` `PT30M`, `UrgentLow.wav`, slået til."
+          },
+          "NoDataAlert": {
+            "allOf": [{ "$ref": "#/components/schemas/Alert" }],
+            "description": "Ingen data (`AlertType` 4). Servicens standard: 39-401 mg/dL, `AlarmDelay` `PT1H` (tiden uden data), `RealarmDelay` `PT0M`, `NoData.wav`, slået fra."
+          }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "description": "Én af følgerens alarmer, med felterne i samme rækkefølge som i Dexcoms egen app. 39 og 401 er Dexcoms yderværdier (under LOW og over HIGH). Servicen tjekker grænserne før kaldet.",
+        "required": ["MinValue", "AlarmDelay", "AlertType", "IsEnabled", "RealarmDelay", "Sound", "MaxValue"],
+        "properties": {
+          "MinValue": {
+            "type": "integer",
+            "minimum": 39,
+            "maximum": 401,
+            "description": "Nedre grænse i mg/dL. Høj-alarmen er fx 200-401, altså over 200."
+          },
+          "AlarmDelay": {
+            "allOf": [{ "$ref": "#/components/schemas/Duration" }],
+            "description": "Hvor længe tilstanden skal vare, før alarmen lyder (servicen tillader 0-24 timer). For ingen data er det tiden uden data."
+          },
+          "AlertType": {
+            "type": "integer",
+            "enum": [1, 2, 3, 4],
+            "description": "1 høj, 2 lav, 3 akut lav og 4 ingen data. Skal passe til alarmens plads i `AlertSettings`."
+          },
+          "IsEnabled": {
+            "type": "boolean",
+            "description": "Om alarmen er slået til."
+          },
+          "RealarmDelay": {
+            "allOf": [{ "$ref": "#/components/schemas/Duration" }],
+            "description": "Hvor længe der går, før alarmen gentages (servicen tillader 0-24 timer)."
+          },
+          "Sound": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Lyden i følgerens app, fx `High.wav`.",
+            "example": "High.wav"
+          },
+          "MaxValue": {
+            "type": "integer",
+            "minimum": 39,
+            "maximum": 401,
+            "description": "Øvre grænse i mg/dL. Lav-alarmerne er fx 39-70 og 39-55, altså under 70 og 55."
+          }
+        }
+      },
+      "Duration": {
+        "type": "string",
+        "description": "Varighed i ISO 8601 som i Dexcoms egen app: `PT0M`, `PT30M`, `PT1H`, `PT2H`. Servicen skriver hele timer som timer og ellers hele minutter.",
+        "example": "PT30M"
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Dexcoms fejl-body. Kommer med HTTP 500 på alle fejl.",
+        "properties": {
+          "Code": {
+            "type": "string",
+            "description": "Dexcoms fejlkode, fx `SessionNotValid`. Det er den, servicen oversætter (se `Dexcom.md`)."
+          },
+          "Message": {
+            "type": "string",
+            "description": "Dexcoms tekst. Kan indeholde id'er, e-mailadresser og telefonnumre, som servicen maskerer i sine egne fejlbeskeder."
+          },
+          "SubCode": {
+            "type": "string",
+            "description": "Tekst med Dexcoms `OnlineException` (bl.a. `TypeString` som `ObjectAlreadyExists` og `InvalidState`). Servicen bruger den ikke."
+          },
+          "TypeName": {
+            "type": "string",
+            "description": "Typenavnet på Dexcoms fejl. Servicen bruger det ikke."
+          }
+        }
+      }
+    }
+  }
+}
