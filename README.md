@@ -26,7 +26,7 @@ ASP.NET Core (.NET 10), SQLite med EF Core, Serilog, OpenAPI med Swagger UI og d
 
 ### Adgang
 
-Alle kald kræver headeren `x-api-key`, undtagen health check og Swagger UI.
+Kald til `/api` kræver nøglen i headeren `x-api-key`. MCP-serveren på `/mcp` følger MCP-standarden og kræver den samme nøgle som Bearer-token: `Authorization: Bearer <nøgle>`. Health check og Swagger UI kræver ingen nøgle.
 
 | Nøgle | Hvor kommer den fra | Giver adgang til |
 |---|---|---|
@@ -137,17 +137,19 @@ Det seneste døgns værdier hentes med det samme, og derefter holdes de opdatere
 
 ### 5. Forbind en AI-assistent (valgfrit)
 
-Brug familiens nøgle. Master-nøglen virker ikke på `/mcp`.
+Brug familiens nøgle som Bearer-token. Det er den samme nøgle som i `/api`, men på `/mcp` sendes den i headeren `Authorization` og ikke i `x-api-key`. Master-nøglen virker ikke på `/mcp`.
 
 ```bash
-claude mcp add --transport http dexcom https://dexcom.example.dk/mcp --header "x-api-key: <familiens-nøgle>"
+claude mcp add --transport http dexcom https://dexcom.example.dk/mcp --header "Authorization: Bearer <familiens-nøgle>"
 ```
 
 Eller i en `.mcp.json`:
 
 ```json
-{ "mcpServers": { "dexcom": { "type": "http", "url": "https://dexcom.example.dk/mcp", "headers": { "x-api-key": "<familiens-nøgle>" } } } }
+{ "mcpServers": { "dexcom": { "type": "http", "url": "https://dexcom.example.dk/mcp", "headers": { "Authorization": "Bearer <familiens-nøgle>" } } } }
 ```
+
+Har klienten et felt til et "Bearer token", "API key" eller "Authorization", så indsæt nøglen dér. Klienter, der kun kan OAuth, kan ikke bruges.
 
 Spørg fx "Hvad er Emmas blodsukker?" eller "Hvad er Emmas gennemsnit?". Svarene indeholder helbredsdata, så brug kun en AI-tjeneste, familien har tillid til.
 
@@ -191,7 +193,8 @@ Alle indstillinger i `api/appsettings.json` kan overskrives i `.env` med `__` i 
 | Symptom | Løsning |
 |---|---|
 | Dexcom-kald giver 500, og loggen nævner `Dexcom:ApplicationId` | Sæt `Dexcom__ApplicationId` i `.env`, og kør `docker compose up -d`. |
-| 401 | Headeren `x-api-key` mangler, eller nøglen er forkert, slået fra eller udløbet. |
+| 401 på `/api` | Headeren `x-api-key` mangler, eller nøglen er forkert, slået fra eller udløbet. |
+| 401 på `/mcp` | Headeren `Authorization: Bearer <nøgle>` mangler, eller nøglen er forkert, slået fra eller udløbet. `x-api-key` bruges ikke på `/mcp`. |
 | 403 på `/mcp` | Master-nøglen er brugt. Brug familiens nøgle. |
 | AI-klienten hænger på `/mcp` | Proxyen buffer svarene. Slå buffering fra for `/mcp`. |
 | Et medlem står som `Passive` | Dexcom afviser medlemmets login, fx efter en ny adgangskode. Send adgangskoden igen med `PUT /api/Family/UpdateLogin/{id}`. |

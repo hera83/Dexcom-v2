@@ -1,6 +1,6 @@
 # ApiKeys (repository)
 
-**Formål:** Opretter, henter, opdaterer, fornyer (rollover) og sletter standard-nøgler til `x-api-key`.
+**Formål:** Opretter, henter, opdaterer, fornyer (rollover) og sletter standard-nøgler. De sendes som `x-api-key` på `/api` og som `Authorization: Bearer` på `/mcp` (samme nøgle og samme opslag).
 **Brug det når:** opgaven handler om standard-nøglerne i appens egen database, fx administration via `KeysController` eller opslag i `ApiKeyAuthenticationHandler`.
 **Brug det ikke til:** master-nøglen (den står i `ApiKeys:MasterKey` i konfigurationen) eller nøgler til eksterne systemer (dem ejer servicen).
 **Tabeller/filer:** `ApiKeys`

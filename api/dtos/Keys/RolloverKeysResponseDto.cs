@@ -11,7 +11,7 @@ public class RolloverKeysResponseDto
     [Description("Nøglens navn. For en standard-nøgle er det familiens navn.")]
     public string Name { get; set; } = string.Empty;
 
-    [Description("Den rå nøgle, som sendes i headeren x-api-key. Vises kun i dette svar og gemmes aldrig.")]
+    [Description("Den rå nøgle. På /api sendes den i headeren x-api-key, og på /mcp som Authorization: Bearer <nøgle>. Vises kun i dette svar og gemmes aldrig.")]
     public string Key { get; set; } = string.Empty;
 
     [Description("Nøglens første 12 tegn, så den kan genkendes.")]

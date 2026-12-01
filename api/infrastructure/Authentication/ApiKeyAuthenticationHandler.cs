@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -20,7 +21,7 @@ public class ApiKeyAuthenticationHandler(
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var providedKey = Request.Headers[ApiKeyAuthenticationOptions.HeaderName].ToString();
+        var providedKey = ReadKey();
         if (string.IsNullOrWhiteSpace(providedKey))
         {
             return AuthenticateResult.NoResult();
@@ -48,9 +49,20 @@ public class ApiKeyAuthenticationHandler(
             new Claim(ApiKeyClaimTypes.KeyId, apiKey.Id.ToString()));
     }
 
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
-        WriteProblemAsync(StatusCodes.Status401Unauthorized, "API-nøgle mangler eller er ugyldig",
-            $"Send en gyldig nøgle i headeren {ApiKeyAuthenticationOptions.HeaderName}.");
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        if (!McpPath.IsMcpRequest(Context))
+        {
+            return WriteProblemAsync(StatusCodes.Status401Unauthorized, "API-nøgle mangler eller er ugyldig",
+                $"Send en gyldig nøgle i headeren {ApiKeyAuthenticationOptions.HeaderName}.");
+        }
+
+        // MCP-standarden: 401 fortæller, at der forventes et Bearer-token (RFC 9110 og RFC 6750).
+        Response.Headers.WWWAuthenticate = ApiKeyAuthenticationOptions.BearerScheme;
+        return WriteProblemAsync(StatusCodes.Status401Unauthorized, "API-nøgle mangler eller er ugyldig",
+            $"Send en gyldig nøgle i headeren Authorization som Bearer-token ({ApiKeyAuthenticationOptions.BearerScheme} <nøgle>). " +
+            $"Headeren {ApiKeyAuthenticationOptions.HeaderName} bruges ikke på /mcp.");
+    }
 
     // Forklar, at master-nøglen ikke virker på /mcp (mcp.md).
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
@@ -58,6 +70,21 @@ public class ApiKeyAuthenticationHandler(
             McpPath.IsMcpRequest(Context)
                 ? "MCP kræver en udstedt API-nøgle (Keys/Create). Master-nøglen virker kun på API'et."
                 : "API-nøglen har ikke rettighed til dette endpoint.");
+
+    // /mcp følger MCP-standarden og læser nøglen fra Authorization: Bearer <nøgle>. Resten af API'et bruger x-api-key.
+    // Det er den samme nøgle og det samme opslag begge steder.
+    private string ReadKey()
+    {
+        if (!McpPath.IsMcpRequest(Context))
+        {
+            return Request.Headers[ApiKeyAuthenticationOptions.HeaderName].ToString();
+        }
+
+        return AuthenticationHeaderValue.TryParse(Request.Headers.Authorization.ToString(), out var authorization) &&
+               string.Equals(authorization.Scheme, ApiKeyAuthenticationOptions.BearerScheme, StringComparison.OrdinalIgnoreCase)
+            ? authorization.Parameter ?? string.Empty
+            : string.Empty;
+    }
 
     private AuthenticateResult Success(params Claim[] claims)
     {
