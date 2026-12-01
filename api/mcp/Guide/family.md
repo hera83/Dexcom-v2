@@ -45,12 +45,19 @@ Et medlem er en person i familien, som bærer en Dexcom-sensor (CGM) og har sin 
 
 ## Arbejdsgange
 
-### Seneste værdi for et medlem
-1. `family_get_all`: find medlemmets id og tjek, at status er `Active`.
-2. `family_get_values` med id'et og `fromUtc` = en time siden.
-3. Den sidste værdi i `items` er den nyeste. Vis værdi, trendpil og hvor mange minutter siden målingen var (i dansk tid).
+### Seneste værdi for et medlem ("Hvad er Emmas blodsukker?")
+1. `family_get_all`: find medlemmets id og status. Er status `Passive`, så sig, at medlemmets Dexcom-login ikke virker, og at der derfor ikke kommer nye værdier.
+2. `family_get_values` med id'et og `fromUtc` = en time siden. Er `items` tom, så hent det seneste døgn (uden `request`).
+3. Den sidste værdi i `items` er den nyeste. Vis værdi, trendpil og tidspunkt i dansk tid.
+4. Er den nyeste værdi mere end 15 minutter gammel, er medlemmet **uden for rækkevidde**: sig det med de ord, og nævn den sidste værdi og hvornår den blev målt. Det sker fx, når telefonen er væk fra sensoren, er slukket eller er uden forbindelse, eller ved sensorskift.
 
 Prompten `family_status` gør det for hele familien.
+
+### Gennemsnit ("Hvad er Emmas gennemsnit?")
+1. `family_get_all`: find medlemmets id.
+2. `family_get_statistics` uden `request` (de seneste 14 dage, 3.9-10.0 mmol/L).
+3. Start svaret med Time in Range: hvor mange procent af tiden medlemmet har været i målområdet (`inRangePercent`). Nævn derefter gennemsnittet i mmol/L (`average`) og evt. tid under og over.
+4. Er `coveragePercent` lav, så sig, at tallene bygger på få målinger.
 
 ### Rapport for en periode
 1. `family_get_all`: find medlemmets id.
