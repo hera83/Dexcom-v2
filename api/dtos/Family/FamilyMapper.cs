@@ -15,7 +15,11 @@ public static class FamilyMapper
 
     public static UpdateMemberDto ToUpdateMemberDto(this UpdateFamilyRequestDto request) => new()
     {
-        Name = request.Name,
+        Name = request.Name
+    };
+
+    public static UpdateMemberLoginDto ToUpdateMemberLoginDto(this UpdateLoginFamilyRequestDto request) => new()
+    {
         AccountName = request.AccountName,
         Password = request.Password
     };
@@ -119,7 +123,21 @@ public static class FamilyMapper
         ImportedReadings = importedReadings
     };
 
-    public static UpdateFamilyResponseDto ToUpdateFamilyResponseDto(this FamilyMemberDto member, int importedReadings) => new()
+    public static UpdateFamilyResponseDto ToUpdateFamilyResponseDto(this FamilyMemberDto member) => new()
+    {
+        Id = member.Id,
+        Name = member.Name,
+        AccountName = member.AccountName,
+        Status = member.Status.ToString(),
+        StatusReason = member.StatusReason?.ToString(),
+        StatusChangedAt = member.StatusChangedAt,
+        LastReadingAt = member.LastReadingAt,
+        LastSyncAt = member.LastSyncAt,
+        CreatedAt = member.CreatedAt,
+        UpdatedAt = member.UpdatedAt
+    };
+
+    public static UpdateLoginFamilyResponseDto ToUpdateLoginFamilyResponseDto(this FamilyMemberDto member, int importedReadings) => new()
     {
         Id = member.Id,
         Name = member.Name,

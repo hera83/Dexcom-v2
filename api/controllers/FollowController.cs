@@ -52,7 +52,7 @@ public class FollowController(IFamilyMemberManager familyMemberManager) : Contro
     {
         FollowerResult.MemberPassive => Problem(statusCode: StatusCodes.Status409Conflict,
             title: "Medlemmet er passivt",
-            detail: "Medlemmets Dexcom-login virker ikke. Giv medlemmet nyt login med Family/Update, og prøv igen."),
+            detail: "Medlemmets Dexcom-login virker ikke. Giv medlemmet nyt login med Family/UpdateLogin, og prøv igen."),
         FollowerResult.ContactNameAlreadyExists => Problem(statusCode: StatusCodes.Status409Conflict,
             title: "Navnet findes allerede",
             detail: "Medlemmets Dexcom-konto har allerede en følger eller kontakt med det navn."),

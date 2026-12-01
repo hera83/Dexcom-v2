@@ -1,7 +1,7 @@
 # FamilyMembers (manager)
 
 **Formål:** Familiernes medlemmer på tværs af `FamilyMembers`, `GlucoseReadings` og Dexcom-servicen: login hos Dexcom, hentning af glukoseværdier til `app.db` og følgere på medlemmets Dexcom-konto.
-**Brug det når:** et medlem skal oprettes eller have et nyt login, medlemmets værdier skal hentes fra Dexcom (`FamilyController` og `FamilySyncWorker`), eller medlemmets følgere skal ses, inviteres eller slettes (`FollowController`).
+**Brug det når:** et medlem skal oprettes, omdøbes eller have et nyt login, medlemmets værdier skal hentes fra Dexcom (`FamilyController` og `FamilySyncWorker`), eller medlemmets følgere skal ses, inviteres eller slettes (`FollowController`).
 **Brug det ikke til:** at hente, liste eller slette medlemmer uden kald til Dexcom (brug `IFamilyMemberRepository` direkte, hybrid-reglen i `managers.md`).
 **Tabeller/filer:** `FamilyMembers` og `GlucoseReadings` via repositories. Dexcom Share via `IDexcomService`.
 
@@ -9,7 +9,8 @@
 | Metode | Beskrivelse |
 |---|---|
 | `CreateAsync(Guid apiKeyId, CreateMemberDto dto)` | Navnet tjekkes lokalt → login trin 1 → kontoen må ikke være medlem i forvejen → login trin 2 → medlemmet gemmes som aktivt → det seneste døgn hentes med ét kald (1440 minutter, 288 værdier). Udfald: `CreateMemberResult`. |
-| `UpdateAsync(Guid apiKeyId, Guid id, UpdateMemberDto dto)` | Uden `Password`: kun navnet, intet kald til Dexcom. Med `Password`: login (trin 1 og 2, når `AccountName` er ændret, ellers kun trin 2 med det gemte konto-id), medlemmet bliver aktivt, og det manglende fra det seneste døgn hentes. Udfald: `UpdateMemberResult`. Intet ændres, hvis login fejler. |
+| `UpdateAsync(Guid apiKeyId, Guid id, UpdateMemberDto dto)` | Retter det, der ikke har med login at gøre (i dag navnet). Intet kald til Dexcom. Udfald: `UpdateMemberResult` (`Success`, `NotFound`, `NameAlreadyExists`). Bruges af `Family/Update`. |
+| `UpdateLoginAsync(Guid apiKeyId, Guid id, UpdateMemberLoginDto dto)` | Nyt Dexcom-login: trin 1 og 2, når `AccountName` er sat, ellers kun trin 2 med det gemte konto-id. Medlemmet bliver aktivt, og det manglende fra det seneste døgn hentes. Navnet ændres ikke. Udfald: `UpdateMemberLoginResult`. Intet ændres, hvis login fejler. Bruges kun af `Family/UpdateLogin`. |
 | `GetDueForSyncAsync(SyncSettingsDto settings)` | Id'erne på de medlemmer, der skal hentes nu: aktive med `NextSyncAt` ≤ nu og passive, hvis sidste login-forsøg er mindst `PassiveRetryInterval` gammelt. Kun medlemmer, hvis nøgle er aktiv og ikke udløbet. |
 | `SyncAsync(Guid memberId, SyncSettingsDto settings)` | Én hentning for ét medlem efter reglerne nedenfor. Udfald: `SyncResult` (`Synced`, `NotFound`, `Passive`, `Failed`, `DexcomUnavailable`). |
 | `GetValuesAsync(Guid apiKeyId, Guid memberId, GetValuesDto dto)` | Medlemmets gemte værdier i perioden (mg/dL, ældste først), eller `null`, hvis medlemmet ikke findes i familien. Kalder ikke Dexcom. |
@@ -34,7 +35,7 @@
 - **Passive medlemmer:** ét login-forsøg pr. `PassiveRetryInterval` (standard 6 timer). Lykkes det, bliver medlemmet aktivt og hentes med det samme.
 - **Dexcom nede** (`Unavailable`: kan ikke nås, timeout eller 429): `DexcomUnavailable`, intet ændres. Workeren holder pause med alle kald.
 - **Andre Dexcom-fejl:** logges, og `NextSyncAt` sættes 5 minutter frem (`Failed`).
-- **Efter et login i `Create` og `Update`:** fejler hentningen, er medlemmet stadig gemt, og `ImportedReadings` er 0.
+- **Efter et login i `Create` og `UpdateLogin`:** fejler hentningen, er medlemmet stadig gemt, og `ImportedReadings` er 0.
 - Hver hentning logger medlemmets id, `minutes`, `maxCount`, om det var et hulkald, antal modtagne og nye værdier og næste tidspunkt.
 
 ## Følgere (`FamilyMemberManager.Followers.cs`)
@@ -49,7 +50,8 @@
 ## Faldgruber
 - **Fanger `DexcomException`:** `InvalidCredentials`, `AccountLocked`, `SessionExpired` og `Unavailable` bliver udfald, og andre Dexcom-fejl i `SyncAsync` udskyder medlemmet. Det er en bevidst afvigelse fra `services.md` regel 14 (se `api/.claude/CLAUDE.md`). Fejl, der ikke kommer fra Dexcom (fx databasen), kastes videre, og workeren springer så medlemmet over i 5 minutter.
 - **Kontolås:** der logges aldrig ind igen lige efter et afvist login. Kaldene sker i en rækkefølge, så et optaget navn ikke koster et login, og en konto, der allerede er medlem, kun koster ét kald.
-- **Samme konto:** `UpdateAsync` med et nyt brugernavn afvises, hvis brugernavnet hører til en anden Dexcom-konto (`DifferentDexcomAccount`), så værdierne altid hører til den konto, de blev hentet fra.
+- **Navn og login er adskilt:** `UpdateAsync` rører aldrig login, og `UpdateLoginAsync` ændrer aldrig navnet (repositoriet får det nuværende navn med). Så kan alt uden credentials bruges uden adgangskode, og login gives kun med `UpdateLoginAsync` og `CreateAsync`.
+- **Samme konto:** `UpdateLoginAsync` med et nyt brugernavn afvises, hvis brugernavnet hører til en anden Dexcom-konto (`DifferentDexcomAccount`), så værdierne altid hører til den konto, de blev hentet fra.
 - **Kun det seneste døgn:** Dexcom Share giver højst 24 timer. Har et medlem ikke været hentet i mere end et døgn (fx API'et stoppet eller medlemmet passivt), er de ældre værdier tabt.
 - **Ingen hemmeligheder i logs:** login og session logges aldrig, kun medlemmets og familiens id og udfaldet.
 - **Tom liste:** 0 hentede værdier kan betyde, at deling er slået fra i Dexcom-appen, eller at kontoen ikke har mindst én følger.

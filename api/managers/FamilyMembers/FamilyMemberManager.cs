@@ -120,17 +120,23 @@ public partial class FamilyMemberManager(
             return new UpdateMemberResultDto { Result = UpdateMemberResult.NameAlreadyExists };
         }
 
-        var accountName = string.IsNullOrWhiteSpace(dto.AccountName) ? null : dto.AccountName.Trim();
-        var password = string.IsNullOrEmpty(dto.Password) ? null : dto.Password;
+        // Kun felter uden login: intet kald til Dexcom.
+        var updated = await familyMemberRepository.UpdateAsync(id, new UpdateFamilyMemberDto { Name = name }, cancellationToken);
+        return updated is null
+            ? new UpdateMemberResultDto { Result = UpdateMemberResult.NotFound }
+            : new UpdateMemberResultDto { Result = UpdateMemberResult.Success, Member = updated };
+    }
 
-        // Kun navnet: intet kald til Dexcom. Controlleren sikrer, at et nyt brugernavn altid har en adgangskode med.
-        if (password is null)
+    public async Task<UpdateMemberLoginResultDto> UpdateLoginAsync(Guid apiKeyId, Guid id, UpdateMemberLoginDto dto, CancellationToken cancellationToken = default)
+    {
+        var member = await familyMemberRepository.GetInFamilyAsync(apiKeyId, id, cancellationToken);
+        if (member is null)
         {
-            var renamed = await familyMemberRepository.UpdateAsync(id, new UpdateFamilyMemberDto { Name = name }, cancellationToken);
-            return renamed is null
-                ? new UpdateMemberResultDto { Result = UpdateMemberResult.NotFound }
-                : new UpdateMemberResultDto { Result = UpdateMemberResult.Success, Member = renamed };
+            return new UpdateMemberLoginResultDto { Result = UpdateMemberLoginResult.NotFound };
         }
+
+        var accountName = string.IsNullOrWhiteSpace(dto.AccountName) ? null : dto.AccountName.Trim();
+        var password = dto.Password;
 
         // Nyt brugernavn: login trin 1, og kontoen skal være den samme, så værdierne altid hører til den rigtige konto.
         if (accountName is not null)
@@ -140,12 +146,12 @@ public partial class FamilyMemberManager(
             if (accountFailure is not null)
             {
                 logger.LogWarning("Dexcom login failed for family member {MemberId}: {Reason}", id, accountFailure);
-                return new UpdateMemberResultDto { Result = ToUpdateResult(accountFailure.Value) };
+                return new UpdateMemberLoginResultDto { Result = ToUpdateLoginResult(accountFailure.Value) };
             }
 
             if (accountId != member.DexcomAccountId)
             {
-                return new UpdateMemberResultDto { Result = UpdateMemberResult.DifferentDexcomAccount };
+                return new UpdateMemberLoginResultDto { Result = UpdateMemberLoginResult.DifferentDexcomAccount };
             }
         }
 
@@ -155,26 +161,27 @@ public partial class FamilyMemberManager(
         if (sessionFailure is not null)
         {
             logger.LogWarning("Dexcom login failed for family member {MemberId}: {Reason}", id, sessionFailure);
-            return new UpdateMemberResultDto { Result = ToUpdateResult(sessionFailure.Value) };
+            return new UpdateMemberLoginResultDto { Result = ToUpdateLoginResult(sessionFailure.Value) };
         }
 
+        // Navnet ændres ikke her. Repositoriet skal have det med, så det nuværende navn sendes uændret.
         var updated = await familyMemberRepository.UpdateAsync(id, new UpdateFamilyMemberDto
         {
-            Name = name,
+            Name = member.Name,
             AccountName = accountName,
             Password = password,
             SessionId = sessionId
         }, cancellationToken);
         if (updated is null)
         {
-            return new UpdateMemberResultDto { Result = UpdateMemberResult.NotFound };
+            return new UpdateMemberLoginResultDto { Result = UpdateMemberLoginResult.NotFound };
         }
 
-        logger.LogInformation("Family member {MemberId} logged in to Dexcom again via update (was {Status})", id, member.Status);
+        logger.LogInformation("Family member {MemberId} logged in to Dexcom again via new login (was {Status})", id, member.Status);
         var imported = await TryFetchAfterLoginAsync(id, sessionId, updated.LastReadingAt, cancellationToken);
-        return new UpdateMemberResultDto
+        return new UpdateMemberLoginResultDto
         {
-            Result = UpdateMemberResult.Success,
+            Result = UpdateMemberLoginResult.Success,
             Member = await familyMemberRepository.GetByIdAsync(id, cancellationToken) ?? updated,
             ImportedReadings = imported
         };
@@ -483,8 +490,8 @@ public partial class FamilyMemberManager(
     private static CreateMemberResult ToCreateResult(FamilyMemberStatusReason failure) =>
         failure == FamilyMemberStatusReason.AccountLocked ? CreateMemberResult.DexcomAccountLocked : CreateMemberResult.DexcomAccountNotFound;
 
-    private static UpdateMemberResult ToUpdateResult(FamilyMemberStatusReason failure) =>
-        failure == FamilyMemberStatusReason.AccountLocked ? UpdateMemberResult.DexcomAccountLocked : UpdateMemberResult.DexcomAccountNotFound;
+    private static UpdateMemberLoginResult ToUpdateLoginResult(FamilyMemberStatusReason failure) =>
+        failure == FamilyMemberStatusReason.AccountLocked ? UpdateMemberLoginResult.DexcomAccountLocked : UpdateMemberLoginResult.DexcomAccountNotFound;
 
     private static DateTime? Max(DateTime? a, DateTime b) => a is null || b > a ? b : a;
 }

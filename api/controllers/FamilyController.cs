@@ -60,21 +60,34 @@ public class FamilyController(
         };
     }
 
+    // Kun det, der ikke har med login at gøre, så det kan bruges uden credentials (også fra MCP). Nyt login: UpdateLogin.
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<UpdateFamilyResponseDto>> Update(Guid id, UpdateFamilyRequestDto request, CancellationToken cancellationToken)
     {
         var result = await familyMemberManager.UpdateAsync(FamilyId, id, request.ToUpdateMemberDto(), cancellationToken);
         return result.Result switch
         {
-            UpdateMemberResult.Success when result.Member is not null => Ok(result.Member.ToUpdateFamilyResponseDto(result.ImportedReadings)),
+            UpdateMemberResult.Success when result.Member is not null => Ok(result.Member.ToUpdateFamilyResponseDto()),
             UpdateMemberResult.NameAlreadyExists => Problem(statusCode: StatusCodes.Status409Conflict,
                 title: "Navnet findes allerede", detail: NameAlreadyExistsDetail),
-            UpdateMemberResult.DifferentDexcomAccount => Problem(statusCode: StatusCodes.Status409Conflict,
+            _ => NotFound()
+        };
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<UpdateLoginFamilyResponseDto>> UpdateLogin(Guid id, UpdateLoginFamilyRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await familyMemberManager.UpdateLoginAsync(FamilyId, id, request.ToUpdateMemberLoginDto(), cancellationToken);
+        return result.Result switch
+        {
+            UpdateMemberLoginResult.Success when result.Member is not null =>
+                Ok(result.Member.ToUpdateLoginFamilyResponseDto(result.ImportedReadings)),
+            UpdateMemberLoginResult.DifferentDexcomAccount => Problem(statusCode: StatusCodes.Status409Conflict,
                 title: "En anden Dexcom-konto",
                 detail: "Brugernavnet hører til en anden Dexcom-konto end medlemmets. Opret et nyt medlem i stedet."),
-            UpdateMemberResult.DexcomAccountLocked => Problem(statusCode: StatusCodes.Status429TooManyRequests,
+            UpdateMemberLoginResult.DexcomAccountLocked => Problem(statusCode: StatusCodes.Status429TooManyRequests,
                 title: "Dexcom-kontoen er låst", detail: DexcomAccountLockedDetail),
-            UpdateMemberResult.DexcomAccountNotFound => Problem(statusCode: StatusCodes.Status400BadRequest,
+            UpdateMemberLoginResult.DexcomAccountNotFound => Problem(statusCode: StatusCodes.Status400BadRequest,
                 title: "Dexcom-kontoen blev ikke fundet", detail: DexcomAccountNotFoundDetail),
             _ => NotFound()
         };

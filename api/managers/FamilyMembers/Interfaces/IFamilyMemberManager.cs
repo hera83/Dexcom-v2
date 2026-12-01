@@ -13,9 +13,15 @@ public interface IFamilyMemberManager
     Task<CreateMemberResultDto> CreateAsync(Guid apiKeyId, CreateMemberDto dto, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retter navnet. Med Password tjekkes login hos Dexcom, medlemmet bliver aktivt, og det manglende fra det seneste døgn hentes.
+    /// Retter det, der ikke har med login at gøre (navnet). Kalder ikke Dexcom.
     /// </summary>
     Task<UpdateMemberResultDto> UpdateAsync(Guid apiKeyId, Guid id, UpdateMemberDto dto, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Giver medlemmet et nyt Dexcom-login: login tjekkes hos Dexcom, medlemmet bliver aktivt, og det manglende fra det
+    /// seneste døgn hentes. Navnet ændres ikke. Intet ændres, hvis login fejler.
+    /// </summary>
+    Task<UpdateMemberLoginResultDto> UpdateLoginAsync(Guid apiKeyId, Guid id, UpdateMemberLoginDto dto, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Id'erne på de medlemmer, der skal hentes nu: aktive, hvis næste hentning er nået, og passive, hvis det er tid til

@@ -24,7 +24,4 @@ public class UpdateFamilyResponseDto
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
-
-    /// <summary>Antal værdier, der blev hentet fra Dexcom og gemt. 0 kan betyde, at deling er slået fra hos Dexcom.</summary>
-    public int ImportedReadings { get; set; }
 }
