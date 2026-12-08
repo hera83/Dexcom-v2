@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using api.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 
 namespace api.Mcp.Prompts;
@@ -6,8 +8,13 @@ namespace api.Mcp.Prompts;
 [McpServerPromptType]
 public class FamilyPrompts
 {
+    // Samme adgang som de tools, prompten bruger (family_* og follow_*).
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerPrompt(Name = "family_status", Title = "Familiens status lige nu")]
-    [Description("Trin for trin: et overblik over hvert medlems seneste glukoseværdi og trend, og hvilke medlemmer der er passive.")]
+    [Description("""
+        Trin for trin: et overblik over hvert medlems seneste glukoseværdi og trend, og hvilke medlemmer der er passive.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
+        """)]
     public static string Status() => """
         Giv et kort overblik over familiens glukoseværdier lige nu. Følg trinene:
 
@@ -18,8 +25,13 @@ public class FamilyPrompts
         5. Nævn værdier under 3.9 eller over 10.0 mmol/L, men giv ingen behandlingsråd.
         """;
 
+    // Samme adgang som de tools, prompten bruger (family_* og follow_*).
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerPrompt(Name = "family_report", Title = "Rapport for et medlem")]
-    [Description("Trin for trin: en rapport over et medlems glukoseværdier for en periode med Time in Range, gennemsnit, variation og estimeret HbA1c.")]
+    [Description("""
+        Trin for trin: en rapport over et medlems glukoseværdier for en periode med Time in Range, gennemsnit, variation og estimeret HbA1c.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
+        """)]
     public static string Report(
         [Description("Medlemmets navn i familien, fx Emma.")] string memberName,
         [Description("Antal dage tilbage fra nu, 1-90. Standard 14.")] string? days = null)

@@ -12,6 +12,8 @@ public class GuideTools
     [Description("""
         Returnerer brugsguiden til denne server som markdown: begreber, felter, regler og arbejdsgange trin for trin.
         Kald den uden topic for at få oversigten og listen over emner. Læs emnet for et område, før du bruger dets tools første gang.
+        Adgang: Alle nøgler (master-nøglen og udstedte nøgler).
+        Fejl: 404, hvis emnet ikke findes.
         """)]
     public static string GetGuide(
         [Description("Emnet, fx et tool-præfiks. Udelad for at få oversigten med alle emner.")] string? topic = null)

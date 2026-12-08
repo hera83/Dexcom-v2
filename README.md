@@ -10,7 +10,7 @@ Et API og en MCP-server til familier, hvor et eller flere medlemmer bærer en De
 - **Automatisk opdatering:** API'et henter selv nye værdier ca. et minut efter hver måling (sensoren måler hvert 5. minut). Er en værdi forsinket, spørger det igen hvert 30. sekund. Manglende værdier fra det seneste døgn hentes automatisk.
 - **Værdier og statistik:** værdier i mmol/L med trendpil, Time in Range med valgfrit målområde, gennemsnit, spredning, variationskoefficient og estimeret HbA1c (GMI).
 - **Følgere:** se, invitér og fjern følgere i Dexcom Follow med valgfrie alarmer.
-- **MCP til AI-assistenter:** de samme funktioner som tools på `/mcp`, med instruktioner, guide og færdige prompts på dansk. Dexcom-adgangskoder sendes aldrig gennem MCP.
+- **MCP til AI-assistenter:** de samme funktioner som tools på `/mcp` med samme adgang som i API'et, også administration med master-nøglen, og med instruktioner, guide og færdige prompts på dansk. Dexcom-adgangskoder sendes aldrig gennem MCP, så nye medlemmer og nyt login tilføjes kun via API'et.
 - **Drift:** API-nøgler med rollover og udløb, log-søgning, health check, Swagger UI og Docker.
 
 ## Teknik
@@ -30,8 +30,10 @@ Kald til `/api` kræver nøglen i headeren `x-api-key`. MCP-serveren på `/mcp` 
 
 | Nøgle | Hvor kommer den fra | Giver adgang til |
 |---|---|---|
-| Master-nøgle | Indstillingen `ApiKeys:MasterKey` | Administration: oprettelse af familier (`/api/Keys`) og log-søgning (`/api/Logs`). Virker ikke på `/mcp`. |
-| Familiens nøgle | Oprettes med master-nøglen via `POST /api/Keys/Create` | Familiens medlemmer (`/api/Family`), følgere (`/api/Follow`) og `/mcp` |
+| Master-nøgle | Indstillingen `ApiKeys:MasterKey` | Administration: familiernes nøgler (`/api/Keys`, i MCP `keys_*`) og log-søgning (`/api/Logs`, i MCP `logs_search`). Ikke familiens data. |
+| Familiens nøgle | Oprettes med master-nøglen via `POST /api/Keys/Create` | Familiens medlemmer (`/api/Family`, i MCP `family_*`), følgere (`/api/Follow`, i MCP `follow_*`) og MCP-serverens prompts |
+
+Swagger UI viser linjen `Adgang:` ved hvert endpoint, og hvert MCP-tool har den samme linje i sin beskrivelse. En AI-klient ser kun de tools, nøglen har adgang til.
 
 ## Sæt i produktion med Docker
 
@@ -137,7 +139,7 @@ Det seneste døgns værdier hentes med det samme, og derefter holdes de opdatere
 
 ### 5. Forbind en AI-assistent (valgfrit)
 
-Brug familiens nøgle som Bearer-token. Det er den samme nøgle som i `/api`, men på `/mcp` sendes den i headeren `Authorization` og ikke i `x-api-key`. Master-nøglen virker ikke på `/mcp`.
+Brug familiens nøgle som Bearer-token. Det er den samme nøgle som i `/api`, men på `/mcp` sendes den i headeren `Authorization` og ikke i `x-api-key`. Nøglen giver samme adgang som i API'et: familiens nøgle giver familiens tools og prompts, og master-nøglen giver kun administration (nøgler og log-søgning). Giv derfor AI-assistenten familiens nøgle, medmindre den skal administrere.
 
 ```bash
 claude mcp add --transport http dexcom https://dexcom.example.dk/mcp --header "Authorization: Bearer <familiens-nøgle>"
@@ -195,7 +197,8 @@ Alle indstillinger i `api/appsettings.json` kan overskrives i `.env` med `__` i 
 | Dexcom-kald giver 500, og loggen nævner `Dexcom:ApplicationId` | Sæt `Dexcom__ApplicationId` i `.env`, og kør `docker compose up -d`. |
 | 401 på `/api` | Headeren `x-api-key` mangler, eller nøglen er forkert, slået fra eller udløbet. |
 | 401 på `/mcp` | Headeren `Authorization: Bearer <nøgle>` mangler, eller nøglen er forkert, slået fra eller udløbet. `x-api-key` bruges ikke på `/mcp`. |
-| 403 på `/mcp` | Master-nøglen er brugt. Brug familiens nøgle. |
+| AI-assistenten har ingen `family_*`-tools, eller et kald giver "Access forbidden" | Master-nøglen er brugt. Den giver kun administration. Brug familiens nøgle. |
+| 403 på `/api/Family` eller `/api/Follow` | Master-nøglen er brugt. Brug familiens nøgle. |
 | AI-klienten hænger på `/mcp` | Proxyen buffer svarene. Slå buffering fra for `/mcp`. |
 | Et medlem står som `Passive` | Dexcom afviser medlemmets login, fx efter en ny adgangskode. Send adgangskoden igen med `PUT /api/Family/UpdateLogin/{id}`. |
 | `importedReadings` er 0 | Slå **Del** til i Dexcom-appen med mindst én følger. |

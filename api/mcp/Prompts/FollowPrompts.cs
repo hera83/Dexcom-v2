@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using api.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 
 namespace api.Mcp.Prompts;
@@ -6,8 +8,13 @@ namespace api.Mcp.Prompts;
 [McpServerPromptType]
 public class FollowPrompts
 {
+    // Samme adgang som de tools, prompten bruger (family_* og follow_*).
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerPrompt(Name = "follow_invite_follower", Title = "Invitér en følger")]
-    [Description("Trin for trin: invitér en ny følger til et medlems Dexcom-konto efter tjek af navnet og brugerens bekræftelse.")]
+    [Description("""
+        Trin for trin: invitér en ny følger til et medlems Dexcom-konto efter tjek af navnet og brugerens bekræftelse.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
+        """)]
     public static string InviteFollower(
         [Description("Medlemmets navn i familien, fx Emma.")] string memberName,
         [Description("Følgerens navn i følgerlisten, fx Mormor.")] string contactName,
@@ -22,8 +29,13 @@ public class FollowPrompts
         6. Fortæl brugeren, at følgeren skal acceptere invitationen i appen Dexcom Follow inden for 7 dage, og vis alarmerne fra svaret.
         """;
 
+    // Samme adgang som de tools, prompten bruger (family_* og follow_*).
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerPrompt(Name = "follow_remove_follower", Title = "Fjern en følger")]
-    [Description("Trin for trin: fjern en følger eller træk en invitation tilbage på et medlems Dexcom-konto efter brugerens bekræftelse.")]
+    [Description("""
+        Trin for trin: fjern en følger eller træk en invitation tilbage på et medlems Dexcom-konto efter brugerens bekræftelse.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
+        """)]
     public static string RemoveFollower(
         [Description("Medlemmets navn i familien, fx Emma.")] string memberName,
         [Description("Følgerens navn i følgerlisten, fx Mormor.")] string contactName) => $"""

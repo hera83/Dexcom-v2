@@ -87,7 +87,7 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-// MCP-server på /mcp med samme nøgler og datakilder som API'et (mcp.md)
+// MCP-server på /mcp med samme nøgler, adgang og datakilder som API'et. Følger MCP-standarden med JSON-RPC 2.0 (mcp.md)
 builder.Services.AddMcpServer(options =>
     {
         options.ServerInfo = new Implementation
@@ -126,7 +126,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(AuthorizationPolicies.MasterKeyOnly, policy =>
         policy.RequireClaim(ApiKeyClaimTypes.KeyType, ApiKeyClaimTypes.Master));
 
-    // Kun udstedte nøgler: /mcp (master-nøglen har bevidst ikke adgang) og Family/Follow, hvor en standard-nøgle er en familie.
+    // Projektets egen policy: kun udstedte nøgler, fordi en standard-nøgle er en familie (Family, Follow og deres MCP-tools og prompts).
     options.AddPolicy(AuthorizationPolicies.StandardKeyOnly, policy =>
         policy.RequireClaim(ApiKeyClaimTypes.KeyType, ApiKeyClaimTypes.Standard));
 });
@@ -213,7 +213,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// MCP-serveren. Kun udstedte nøgler, master-nøglen får 403 (mcp.md).
-app.MapMcp(McpPath.Prefix).RequireAuthorization(AuthorizationPolicies.StandardKeyOnly);
+// MCP-serveren. Kræver en gyldig nøgle (som Bearer, se ApiKeyAuthenticationHandler), og hvert tool har samme [Authorize] som sin API-action (mcp.md).
+app.MapMcp(McpPath.Prefix).RequireAuthorization();
 
 app.Run();

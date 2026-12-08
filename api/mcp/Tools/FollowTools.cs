@@ -4,20 +4,23 @@ using api.Infrastructure.Authentication;
 using api.Infrastructure.Mcp;
 using api.Managers.FamilyMembers.Dtos;
 using api.Managers.FamilyMembers.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace api.Mcp.Tools;
 
-// Tvillingen til FollowController: samme kald, DTO'er og mapper. Følgerne hentes og ændres direkte hos Dexcom.
+// Tvillingen til FollowController: samme kald, DTO'er, mapper og adgang (StandardKeyOnly). Følgerne hentes og ændres direkte hos Dexcom.
 [McpServerToolType]
 public class FollowTools(IFamilyMemberManager familyMemberManager)
 {
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerTool(Name = "follow_get_followers", Title = "Hent et medlems følgere",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true, UseStructuredContent = true)]
     [Description("""
         Henter følgerne og de ventende invitationer på et medlems Dexcom-konto, dvs. de personer, der ser medlemmets værdier og får alarmer i appen Dexcom Follow. Hentes direkte fra Dexcom og indeholder navne (persondata).
         Find familyMemberId med family_get_all. Brug contactId fra svaret til follow_delete.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
         Fejl: 404, hvis medlemmet ikke findes i familien, 409, hvis medlemmet er passivt, 502/504, hvis Dexcom ikke kan nås.
         API: GET /api/Follow/GetFollowers/{familyMemberId}
         """)]
@@ -35,11 +38,13 @@ public class FollowTools(IFamilyMemberManager familyMemberManager)
         return result.Followers.Select(x => x.ToGetFollowersFollowResponseDto()).ToList();
     }
 
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerTool(Name = "follow_invite", Title = "Invitér en følger",
         ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true, UseStructuredContent = true)]
     [Description("""
         Inviterer en ny følger til et medlems Dexcom-konto med valgfrie alarmer i mmol/L. Dexcom sender invitationen som e-mail til følgeren med det samme, og følgeren skal acceptere den i appen Dexcom Follow inden for 7 dage.
         Find familyMemberId med family_get_all, og tjek med follow_get_followers, at contactName ikke er brugt. Bekræft navn og e-mailadresse med brugeren før kaldet: e-mailen kan ikke kaldes tilbage, og hvert kald sender en ny invitation.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
         Fejl: 400 ved ugyldigt input (fx e-mailadresse eller alarmgrænser), 404, hvis medlemmet ikke findes i familien, 409, hvis navnet findes, eller medlemmet er passivt.
         API: POST /api/Follow/Invite/{familyMemberId}
         """)]
@@ -59,11 +64,13 @@ public class FollowTools(IFamilyMemberManager familyMemberManager)
         return result.ToInviteFollowResponseDto();
     }
 
+    [Authorize(Policy = AuthorizationPolicies.StandardKeyOnly)]
     [McpServerTool(Name = "follow_delete", Title = "Fjern en følger",
         ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true)]
     [Description("""
         Fjerner en følger eller trækker en invitation tilbage på et medlems Dexcom-konto. Følgeren får hverken data eller alarmer mere og får ingen besked.
         Find contactId med follow_get_followers. Kan ikke fortrydes: følgeren skal inviteres igen og vælge sine alarmer igen. Bekræft med brugeren før kaldet.
+        Adgang: Kun udstedte nøgler (familiens nøgle), ikke master-nøglen.
         Fejl: 404, hvis medlemmet ikke findes i familien, eller kontakten ikke står i følgerlisten, 409, hvis medlemmet er passivt.
         API: DELETE /api/Follow/Delete/{familyMemberId}/{contactId}
         """)]
@@ -91,7 +98,7 @@ public class FollowTools(IFamilyMemberManager familyMemberManager)
         _ => McpErrors.NotFound($"Medlemmet {familyMemberId} findes ikke i familien. Find gyldige id'er med family_get_all.")
     };
 
-    // StandardKeyOnly på /mcp sikrer, at kalderen er en standard-nøgle og dermed har et nøgle-id (familien).
+    // StandardKeyOnly på hvert tool sikrer, at kalderen er en standard-nøgle og dermed har et nøgle-id (familien).
     private static Guid FamilyId(RequestContext<CallToolRequestParams> context) =>
         (context.User is null ? null : ApiKeyPrincipal.GetKeyId(context.User))
         ?? throw new InvalidOperationException("Kalderen har intet nøgle-id, selv om StandardKeyOnly kræver det.");

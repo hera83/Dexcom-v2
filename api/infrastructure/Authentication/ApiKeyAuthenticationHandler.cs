@@ -64,12 +64,9 @@ public class ApiKeyAuthenticationHandler(
             $"Headeren {ApiKeyAuthenticationOptions.HeaderName} bruges ikke på /mcp.");
     }
 
-    // Forklar, at master-nøglen ikke virker på /mcp (mcp.md).
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
         WriteProblemAsync(StatusCodes.Status403Forbidden, "Ingen adgang",
-            McpPath.IsMcpRequest(Context)
-                ? "MCP kræver en udstedt API-nøgle (Keys/Create). Master-nøglen virker kun på API'et."
-                : "API-nøglen har ikke rettighed til dette endpoint.");
+            "API-nøglen har ikke rettighed til dette endpoint.");
 
     // /mcp følger MCP-standarden og læser nøglen fra Authorization: Bearer <nøgle>. Resten af API'et bruger x-api-key.
     // Det er den samme nøgle og det samme opslag begge steder.
