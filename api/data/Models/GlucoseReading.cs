@@ -6,7 +6,7 @@ public class GlucoseReading : EntityBase
     public FamilyMember? FamilyMember { get; set; }
 
     /// <summary>Målingens tidspunkt i UTC (Dexcoms WT).</summary>
-    public DateTime Timestamp { get; set; }
+    public DateTime TimestampUtc { get; set; }
 
     /// <summary>Værdien i mg/dL, som Dexcom leverer den.</summary>
     public int ValueMgdl { get; set; }

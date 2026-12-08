@@ -91,7 +91,7 @@ public class FamilyMemberRepository(ApiDbContext dbContext, ISecretProtector pro
         return true;
     }
 
-    public async Task<bool> PostponeSyncAsync(Guid id, DateTime nextSyncAt, CancellationToken cancellationToken = default)
+    public async Task<bool> PostponeSyncAsync(Guid id, DateTime nextSyncAtUtc, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.FamilyMembers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (entity is null)
@@ -99,12 +99,12 @@ public class FamilyMemberRepository(ApiDbContext dbContext, ISecretProtector pro
             return false;
         }
 
-        entity.NextSyncAt = nextSyncAt;
+        entity.NextSyncAtUtc = nextSyncAtUtc;
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public async Task<bool> SetSessionAsync(Guid id, Guid sessionId, DateTime loginAt, CancellationToken cancellationToken = default)
+    public async Task<bool> SetSessionAsync(Guid id, Guid sessionId, DateTime loginAtUtc, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.FamilyMembers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (entity is null)
@@ -112,12 +112,12 @@ public class FamilyMemberRepository(ApiDbContext dbContext, ISecretProtector pro
             return false;
         }
 
-        FamilyMemberMapper.ApplySession(entity, sessionId, protector, loginAt);
+        FamilyMemberMapper.ApplySession(entity, sessionId, protector, loginAtUtc);
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public async Task<bool> SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAt, CancellationToken cancellationToken = default)
+    public async Task<bool> SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAtUtc, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.FamilyMembers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (entity is null)
@@ -125,17 +125,17 @@ public class FamilyMemberRepository(ApiDbContext dbContext, ISecretProtector pro
             return false;
         }
 
-        FamilyMemberMapper.ApplyPassive(entity, reason, loginAttemptAt);
+        FamilyMemberMapper.ApplyPassive(entity, reason, loginAttemptAtUtc);
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public Task<List<Guid>> GetDueForSyncAsync(DateTime now, DateTime passiveRetryBefore, CancellationToken cancellationToken = default) =>
+    public Task<List<Guid>> GetDueForSyncAsync(DateTime nowUtc, DateTime passiveRetryBeforeUtc, CancellationToken cancellationToken = default) =>
         dbContext.FamilyMembers.AsNoTracking()
-            .Where(x => x.ApiKey!.IsActive && (x.ApiKey.ExpiresAt == null || x.ApiKey.ExpiresAt > now))
-            .Where(x => (x.Status == FamilyMemberStatus.Active && x.NextSyncAt <= now) ||
-                        (x.Status == FamilyMemberStatus.Passive && (x.LastLoginAttemptAt == null || x.LastLoginAttemptAt <= passiveRetryBefore)))
-            .OrderBy(x => x.NextSyncAt)
+            .Where(x => x.ApiKey!.IsActive && (x.ApiKey.ExpiresAtUtc == null || x.ApiKey.ExpiresAtUtc > nowUtc))
+            .Where(x => (x.Status == FamilyMemberStatus.Active && x.NextSyncAtUtc <= nowUtc) ||
+                        (x.Status == FamilyMemberStatus.Passive && (x.LastLoginAttemptAtUtc == null || x.LastLoginAttemptAtUtc <= passiveRetryBeforeUtc)))
+            .OrderBy(x => x.NextSyncAtUtc)
             .Select(x => x.Id)
             .ToListAsync(cancellationToken);
 

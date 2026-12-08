@@ -8,8 +8,8 @@ public class ApiKeyDto
     public bool IsActive { get; set; }
     public string? ContactName { get; set; }
     public string? ContactNote { get; set; }
-    public DateTime? ExpiresAt { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-    public DateTime? RolledOverAt { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+    public DateTime? RolledOverAtUtc { get; set; }
 }

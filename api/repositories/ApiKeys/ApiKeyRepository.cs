@@ -23,9 +23,9 @@ public class ApiKeyRepository(ApiDbContext dbContext) : IApiKeyRepository
 
     public Task<ApiKeyDto?> GetValidByHashAsync(string keyHash, CancellationToken cancellationToken = default)
     {
-        var now = DateTime.UtcNow;
+        var nowUtc = DateTime.UtcNow;
         return dbContext.ApiKeys.AsNoTracking()
-            .Where(x => x.KeyHash == keyHash && x.IsActive && (x.ExpiresAt == null || x.ExpiresAt > now))
+            .Where(x => x.KeyHash == keyHash && x.IsActive && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > nowUtc))
             .Select(ApiKeyMapper.ToDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -63,7 +63,7 @@ public class ApiKeyRepository(ApiDbContext dbContext) : IApiKeyRepository
         var rawKey = ApiKeyGenerator.GenerateKey();
         entity.KeyHash = ApiKeyGenerator.Hash(rawKey);
         entity.KeyPreview = ApiKeyGenerator.Preview(rawKey);
-        entity.RolledOverAt = DateTime.UtcNow;
+        entity.RolledOverAtUtc = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return new IssuedApiKeyDto { ApiKey = entity.ToDto(), RawKey = rawKey };
     }

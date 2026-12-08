@@ -13,7 +13,7 @@
 | `GetValidByHashAsync(string keyHash)` | Den aktive, ikke-udløbne nøgle med dette SHA-256-hash, ellers `null`. Bruges kun af `ApiKeyAuthenticationHandler`. |
 | `CreateAsync(CreateApiKeyDto dto)` | Laver en rå nøgle med `ApiKeyGenerator`, gemmer hash og preview og returnerer `IssuedApiKeyDto` med nøglen og den rå værdi. |
 | `UpdateAsync(Guid id, UpdateApiKeyDto dto)` | Opdaterer navn, aktiv-status, kontakt og udløb. Den opdaterede nøgle, eller `null` hvis den ikke findes. |
-| `RolloverAsync(Guid id)` | Giver nøglen en ny rå værdi (nyt hash og preview) og sætter `RolledOverAt`. `IssuedApiKeyDto`, eller `null` hvis den ikke findes. Den gamle værdi virker ikke længere. |
+| `RolloverAsync(Guid id)` | Giver nøglen en ny rå værdi (nyt hash og preview) og sætter `RolledOverAtUtc`. `IssuedApiKeyDto`, eller `null` hvis den ikke findes. Den gamle værdi virker ikke længere. |
 | `DeleteAsync(Guid id)` | Sletter nøglen. `false` hvis den ikke findes. |
 
 ## Faldgruber

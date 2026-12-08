@@ -32,19 +32,19 @@ public interface IFamilyMemberRepository
     Task<bool> UpdateSyncStateAsync(Guid id, UpdateFamilyMemberSyncStateDto dto, CancellationToken cancellationToken = default);
 
     /// <summary>Udskyder næste hentning, fx efter en fejl. false, hvis medlemmet ikke findes.</summary>
-    Task<bool> PostponeSyncAsync(Guid id, DateTime nextSyncAt, CancellationToken cancellationToken = default);
+    Task<bool> PostponeSyncAsync(Guid id, DateTime nextSyncAtUtc, CancellationToken cancellationToken = default);
 
     /// <summary>Gemmer en ny session efter et godkendt login, og medlemmet bliver aktivt. false, hvis medlemmet ikke findes.</summary>
-    Task<bool> SetSessionAsync(Guid id, Guid sessionId, DateTime loginAt, CancellationToken cancellationToken = default);
+    Task<bool> SetSessionAsync(Guid id, Guid sessionId, DateTime loginAtUtc, CancellationToken cancellationToken = default);
 
     /// <summary>Gør medlemmet passivt efter et afvist login og sletter sessionen. false, hvis medlemmet ikke findes.</summary>
-    Task<bool> SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAt, CancellationToken cancellationToken = default);
+    Task<bool> SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAtUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Id'erne på medlemmer, der skal hentes nu: aktive med NextSyncAt til og med now og passive, hvis sidste login-forsøg
-    /// er fra før passiveRetryBefore. Kun medlemmer, hvis nøgle er aktiv og ikke udløbet. Sorteret efter NextSyncAt.
+    /// Id'erne på medlemmer, der skal hentes nu: aktive med NextSyncAtUtc til og med nowUtc og passive, hvis sidste login-forsøg
+    /// er fra før passiveRetryBeforeUtc. Kun medlemmer, hvis nøgle er aktiv og ikke udløbet. Sorteret efter NextSyncAtUtc.
     /// </summary>
-    Task<List<Guid>> GetDueForSyncAsync(DateTime now, DateTime passiveRetryBefore, CancellationToken cancellationToken = default);
+    Task<List<Guid>> GetDueForSyncAsync(DateTime nowUtc, DateTime passiveRetryBeforeUtc, CancellationToken cancellationToken = default);
 
     /// <summary>Sletter medlemmet og dets værdier. false, hvis det ikke findes i familien.</summary>
     Task<bool> DeleteInFamilyAsync(Guid apiKeyId, Guid id, CancellationToken cancellationToken = default);

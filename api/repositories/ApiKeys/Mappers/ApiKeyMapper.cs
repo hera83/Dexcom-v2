@@ -14,10 +14,10 @@ public static class ApiKeyMapper
         IsActive = x.IsActive,
         ContactName = x.ContactName,
         ContactNote = x.ContactNote,
-        ExpiresAt = x.ExpiresAt,
-        RolledOverAt = x.RolledOverAt,
-        CreatedAt = x.CreatedAt,
-        UpdatedAt = x.UpdatedAt
+        ExpiresAtUtc = x.ExpiresAtUtc,
+        RolledOverAtUtc = x.RolledOverAtUtc,
+        CreatedAtUtc = x.CreatedAtUtc,
+        UpdatedAtUtc = x.UpdatedAtUtc
     };
 
     private static readonly Func<ApiKey, ApiKeyDto> CompiledToDto = ToDtoExpression.Compile();
@@ -31,7 +31,7 @@ public static class ApiKeyMapper
         KeyPreview = keyPreview,
         ContactName = dto.ContactName,
         ContactNote = dto.ContactNote,
-        ExpiresAt = dto.ExpiresAt
+        ExpiresAtUtc = dto.ExpiresAtUtc
     };
 
     public static void ApplyTo(this UpdateApiKeyDto dto, ApiKey entity)
@@ -40,6 +40,6 @@ public static class ApiKeyMapper
         entity.IsActive = dto.IsActive;
         entity.ContactName = dto.ContactName;
         entity.ContactNote = dto.ContactNote;
-        entity.ExpiresAt = dto.ExpiresAt;
+        entity.ExpiresAtUtc = dto.ExpiresAtUtc;
     }
 }

@@ -3,10 +3,10 @@ namespace api.Repositories.FamilyMembers.Dtos;
 /// <summary>Resultatet af en hentning fra Dexcom.</summary>
 public class UpdateFamilyMemberSyncStateDto
 {
-    public DateTime? LastReadingAt { get; set; }
-    public DateTime LastSyncAt { get; set; }
-    public DateTime NextSyncAt { get; set; }
+    public DateTime? LastReadingAtUtc { get; set; }
+    public DateTime LastSyncAtUtc { get; set; }
+    public DateTime NextSyncAtUtc { get; set; }
 
     /// <summary>Tidspunktet for en hulsøgning, eller null for uændret.</summary>
-    public DateTime? LastGapCheckAt { get; set; }
+    public DateTime? LastGapCheckAtUtc { get; set; }
 }

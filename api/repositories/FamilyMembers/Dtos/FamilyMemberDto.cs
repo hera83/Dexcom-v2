@@ -15,12 +15,12 @@ public class FamilyMemberDto
     public Guid DexcomAccountId { get; set; }
     public FamilyMemberStatus Status { get; set; }
     public FamilyMemberStatusReason? StatusReason { get; set; }
-    public DateTime StatusChangedAt { get; set; }
-    public DateTime? LastReadingAt { get; set; }
-    public DateTime? LastSyncAt { get; set; }
-    public DateTime NextSyncAt { get; set; }
-    public DateTime? LastGapCheckAt { get; set; }
-    public DateTime? LastLoginAttemptAt { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
+    public DateTime StatusChangedAtUtc { get; set; }
+    public DateTime? LastReadingAtUtc { get; set; }
+    public DateTime? LastSyncAtUtc { get; set; }
+    public DateTime NextSyncAtUtc { get; set; }
+    public DateTime? LastGapCheckAtUtc { get; set; }
+    public DateTime? LastLoginAttemptAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
 }

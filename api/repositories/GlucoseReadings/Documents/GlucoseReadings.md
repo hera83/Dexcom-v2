@@ -3,7 +3,7 @@
 **Formål:** Familiemedlemmernes glukoseværdier, hentet fra Dexcom Share og gemt i appens egen database.
 **Brug det når:** opgaven skal gemme eller læse et medlems værdier.
 **Brug det ikke til:** at hente værdier fra Dexcom (det er Dexcom-servicen, via `FamilyMemberManager`) eller medlemmernes login og status (det er `FamilyMembers`).
-**Tabeller/filer:** `GlucoseReadings` (`FamilyMemberId` → `FamilyMembers`, cascade delete). Unikt index på `(FamilyMemberId, Timestamp)`.
+**Tabeller/filer:** `GlucoseReadings` (`FamilyMemberId` → `FamilyMembers`, cascade delete). Unikt index på `(FamilyMemberId, TimestampUtc)`.
 
 ## Metoder
 | Metode | Beskrivelse |

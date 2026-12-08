@@ -31,10 +31,10 @@ namespace api.data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("ExpiresAt")
+                    b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActive")
@@ -55,10 +55,10 @@ namespace api.data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("RolledOverAt")
+                    b.Property<DateTime?>("RolledOverAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
+                    b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -83,22 +83,22 @@ namespace api.data.Migrations
                     b.Property<Guid>("ApiKeyId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("DexcomAccountId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("LastGapCheckAt")
+                    b.Property<DateTime?>("LastGapCheckAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("LastLoginAttemptAt")
+                    b.Property<DateTime?>("LastLoginAttemptAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("LastReadingAt")
+                    b.Property<DateTime?>("LastReadingAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("LastSyncAt")
+                    b.Property<DateTime?>("LastSyncAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -107,7 +107,7 @@ namespace api.data.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
-                    b.Property<DateTime>("NextSyncAt")
+                    b.Property<DateTime>("NextSyncAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordEncrypted")
@@ -124,14 +124,14 @@ namespace api.data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("StatusChangedAt")
+                    b.Property<DateTime>("StatusChangedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("StatusReason")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
+                    b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -142,7 +142,7 @@ namespace api.data.Migrations
                     b.HasIndex("ApiKeyId", "Name")
                         .IsUnique();
 
-                    b.HasIndex("Status", "NextSyncAt");
+                    b.HasIndex("Status", "NextSyncAtUtc");
 
                     b.ToTable("FamilyMembers");
                 });
@@ -153,13 +153,13 @@ namespace api.data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("FamilyMemberId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("Timestamp")
+                    b.Property<DateTime>("TimestampUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Trend")
@@ -167,7 +167,7 @@ namespace api.data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
+                    b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ValueMgdl")
@@ -175,7 +175,7 @@ namespace api.data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FamilyMemberId", "Timestamp")
+                    b.HasIndex("FamilyMemberId", "TimestampUtc")
                         .IsUnique();
 
                     b.ToTable("GlucoseReadings");

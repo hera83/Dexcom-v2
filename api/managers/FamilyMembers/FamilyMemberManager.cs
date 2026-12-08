@@ -93,11 +93,11 @@ public partial class FamilyMemberManager(
             Password = dto.Password,
             DexcomAccountId = accountId,
             SessionId = sessionId,
-            NextSyncAt = DateTime.UtcNow + CreateGracePeriod
+            NextSyncAtUtc = DateTime.UtcNow + CreateGracePeriod
         }, cancellationToken);
         logger.LogInformation("Family member {MemberId} created in family {FamilyId}", member.Id, apiKeyId);
 
-        var imported = await TryFetchAfterLoginAsync(member.Id, sessionId, lastReadingAt: null, cancellationToken);
+        var imported = await TryFetchAfterLoginAsync(member.Id, sessionId, lastReadingAtUtc: null, cancellationToken);
         return new CreateMemberResultDto
         {
             Result = CreateMemberResult.Success,
@@ -178,7 +178,7 @@ public partial class FamilyMemberManager(
         }
 
         logger.LogInformation("Family member {MemberId} logged in to Dexcom again via new login (was {Status})", id, member.Status);
-        var imported = await TryFetchAfterLoginAsync(id, sessionId, updated.LastReadingAt, cancellationToken);
+        var imported = await TryFetchAfterLoginAsync(id, sessionId, updated.LastReadingAtUtc, cancellationToken);
         return new UpdateMemberLoginResultDto
         {
             Result = UpdateMemberLoginResult.Success,
@@ -189,8 +189,8 @@ public partial class FamilyMemberManager(
 
     public Task<List<Guid>> GetDueForSyncAsync(SyncSettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var now = DateTime.UtcNow;
-        return familyMemberRepository.GetDueForSyncAsync(now, now - settings.PassiveRetryInterval, cancellationToken);
+        var nowUtc = DateTime.UtcNow;
+        return familyMemberRepository.GetDueForSyncAsync(nowUtc, nowUtc - settings.PassiveRetryInterval, cancellationToken);
     }
 
     public async Task<SyncResult> SyncAsync(Guid memberId, SyncSettingsDto settings, CancellationToken cancellationToken = default)
@@ -251,7 +251,7 @@ public partial class FamilyMemberManager(
         }
         catch (DexcomException ex)
         {
-            // Et passivt medlem vælges ud fra sidste login-forsøg og ikke NextSyncAt, så forsøget skal registreres,
+            // Et passivt medlem vælges ud fra sidste login-forsøg og ikke NextSyncAtUtc, så forsøget skal registreres,
             // ellers prøves det igen ved hvert gennemløb. Årsagen er uændret.
             if (member.Status == FamilyMemberStatus.Passive)
             {
@@ -259,10 +259,10 @@ public partial class FamilyMemberManager(
                     member.StatusReason ?? FamilyMemberStatusReason.InvalidCredentials, DateTime.UtcNow, cancellationToken);
             }
 
-            var nextSyncAt = DateTime.UtcNow + FailedRetry;
-            await familyMemberRepository.PostponeSyncAsync(memberId, nextSyncAt, cancellationToken);
-            logger.LogWarning("Family sync for member {MemberId} failed: {ErrorKind} {DexcomCode}. Next try {NextSyncAt:u}",
-                memberId, ex.ErrorKind, ex.DexcomCode, nextSyncAt);
+            var nextSyncAtUtc = DateTime.UtcNow + FailedRetry;
+            await familyMemberRepository.PostponeSyncAsync(memberId, nextSyncAtUtc, cancellationToken);
+            logger.LogWarning("Family sync for member {MemberId} failed: {ErrorKind} {DexcomCode}. Next try {NextSyncAtUtc:u}",
+                memberId, ex.ErrorKind, ex.DexcomCode, nextSyncAtUtc);
             return SyncResult.Failed;
         }
     }
@@ -290,9 +290,9 @@ public partial class FamilyMemberManager(
             GlucoseUnitHelper.LowestMgdlAtOrAbove(dto.Low), GlucoseUnitHelper.HighestMgdlAtOrBelow(dto.High), cancellationToken);
 
         // Mulige værdier: én pr. 5 minutter, men kun frem til nu.
-        var now = DateTime.UtcNow;
-        var end = dto.ToUtc < now ? dto.ToUtc : now;
-        var expected = end > dto.FromUtc ? (int)((end - dto.FromUtc).TotalMinutes / MinutesPerReading) : 0;
+        var nowUtc = DateTime.UtcNow;
+        var end = dto.ToUtc < nowUtc ? dto.ToUtc : nowUtc;
+        var expectedUtc = end > dto.FromUtc ? (int)((end - dto.FromUtc).TotalMinutes / MinutesPerReading) : 0;
 
         var result = new MemberStatisticsDto
         {
@@ -301,7 +301,7 @@ public partial class FamilyMemberManager(
             Low = dto.Low,
             High = dto.High,
             ReadingCount = counts.Count,
-            ExpectedReadingCount = expected
+            ExpectedReadingCount = expectedUtc
         };
         if (counts.Count == 0 || counts.Minimum is null || counts.Maximum is null)
         {
@@ -317,7 +317,7 @@ public partial class FamilyMemberManager(
         // GMI (estimeret HbA1c) i %: 3,31 + 0,02392 × gennemsnit i mg/dL. I mmol/mol (IFCC): (% − 2,15) × 10,929.
         var gmiPercent = 3.31 + 0.02392 * meanMgdl;
 
-        result.CoveragePercent = expected > 0 ? Round1(Math.Min(100, count * 100 / expected)) : null;
+        result.CoveragePercent = expectedUtc > 0 ? Round1(Math.Min(100, count * 100 / expectedUtc)) : null;
         result.InRangePercent = Round1(counts.InRange * 100 / count);
         result.BelowRangePercent = Round1(counts.BelowRange * 100 / count);
         result.AboveRangePercent = Round1(counts.AboveRange * 100 / count);
@@ -337,10 +337,10 @@ public partial class FamilyMemberManager(
     // passivt uden flere forsøg. Giver den nye session, eller null.
     private async Task<Guid?> LoginWithStoredCredentialsAsync(FamilyMemberDto member, FamilyMemberCredentialsDto credentials, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var nowUtc = DateTime.UtcNow;
         if (credentials.Password is null)
         {
-            await familyMemberRepository.SetPassiveAsync(member.Id, FamilyMemberStatusReason.CredentialsUnreadable, now, cancellationToken);
+            await familyMemberRepository.SetPassiveAsync(member.Id, FamilyMemberStatusReason.CredentialsUnreadable, nowUtc, cancellationToken);
             logger.LogWarning("The stored Dexcom login for family member {MemberId} cannot be decrypted (Family:EncryptionKey changed?). The member is passive",
                 member.Id);
             return null;
@@ -350,12 +350,12 @@ public partial class FamilyMemberManager(
             new LoginPublisherAccountByIdRequestDto { AccountId = member.DexcomAccountId, Password = credentials.Password }, cancellationToken));
         if (failure is not null)
         {
-            await familyMemberRepository.SetPassiveAsync(member.Id, failure.Value, now, cancellationToken);
+            await familyMemberRepository.SetPassiveAsync(member.Id, failure.Value, nowUtc, cancellationToken);
             logger.LogWarning("Dexcom login failed for family member {MemberId}: {Reason}. The member is passive", member.Id, failure);
             return null;
         }
 
-        await familyMemberRepository.SetSessionAsync(member.Id, sessionId, now, cancellationToken);
+        await familyMemberRepository.SetSessionAsync(member.Id, sessionId, nowUtc, cancellationToken);
         return sessionId;
     }
 
@@ -363,27 +363,27 @@ public partial class FamilyMemberManager(
     // det almindelige kald bare ved hullet i stedet for ved den nyeste værdi.
     private async Task FetchForSyncAsync(FamilyMemberDto member, Guid sessionId, SyncSettingsDto settings, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
-        DateTime? gapStart = null;
-        DateTime? gapCheckedAt = null;
-        if (member.LastGapCheckAt is null || now - member.LastGapCheckAt.Value >= settings.GapCheckInterval)
+        var nowUtc = DateTime.UtcNow;
+        DateTime? gapStartUtc = null;
+        DateTime? gapCheckedAtUtc = null;
+        if (member.LastGapCheckAtUtc is null || nowUtc - member.LastGapCheckAtUtc.Value >= settings.GapCheckInterval)
         {
-            gapCheckedAt = now;
-            var timestamps = await glucoseReadingRepository.GetTimestampsSinceAsync(member.Id, now - MaxWindow, cancellationToken);
-            gapStart = FindOldestGapStart(timestamps, now);
+            gapCheckedAtUtc = nowUtc;
+            var timestampsUtc = await glucoseReadingRepository.GetTimestampsSinceAsync(member.Id, nowUtc - MaxWindow, cancellationToken);
+            gapStartUtc = FindOldestGapStart(timestampsUtc, nowUtc);
         }
 
-        await FetchAsync(member.Id, sessionId, member.LastReadingAt, gapStart, gapCheckedAt, cancellationToken);
+        await FetchAsync(member.Id, sessionId, member.LastReadingAtUtc, gapStartUtc, gapCheckedAtUtc, cancellationToken);
     }
 
     // Tidspunktet før det ældste hul, der sluttede inden for GapRecheckWindow, eller null. Tidspunkterne er sorteret.
-    private static DateTime? FindOldestGapStart(List<DateTime> timestamps, DateTime now)
+    private static DateTime? FindOldestGapStart(List<DateTime> timestampsUtc, DateTime nowUtc)
     {
-        for (var i = 1; i < timestamps.Count; i++)
+        for (var i = 1; i < timestampsUtc.Count; i++)
         {
-            if (timestamps[i] - timestamps[i - 1] > GapThreshold && now - timestamps[i] <= GapRecheckWindow)
+            if (timestampsUtc[i] - timestampsUtc[i - 1] > GapThreshold && nowUtc - timestampsUtc[i] <= GapRecheckWindow)
             {
-                return timestamps[i - 1];
+                return timestampsUtc[i - 1];
             }
         }
 
@@ -391,11 +391,11 @@ public partial class FamilyMemberManager(
     }
 
     // Lige efter et godkendt login: fejler hentningen (fx Dexcom nede), er medlemmet stadig gemt, og workeren henter senere.
-    private async Task<int> TryFetchAfterLoginAsync(Guid memberId, Guid sessionId, DateTime? lastReadingAt, CancellationToken cancellationToken)
+    private async Task<int> TryFetchAfterLoginAsync(Guid memberId, Guid sessionId, DateTime? lastReadingAtUtc, CancellationToken cancellationToken)
     {
         try
         {
-            return await FetchAsync(memberId, sessionId, lastReadingAt, gapStart: null, gapCheckedAt: null, cancellationToken);
+            return await FetchAsync(memberId, sessionId, lastReadingAtUtc, gapStartUtc: null, gapCheckedAtUtc: null, cancellationToken);
         }
         catch (DexcomException ex)
         {
@@ -409,65 +409,65 @@ public partial class FamilyMemberManager(
     private async Task<int> FetchAsync(
         Guid memberId,
         Guid sessionId,
-        DateTime? lastReadingAt,
-        DateTime? gapStart,
-        DateTime? gapCheckedAt,
+        DateTime? lastReadingAtUtc,
+        DateTime? gapStartUtc,
+        DateTime? gapCheckedAtUtc,
         CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
-        var windowStart = gapStart is not null && (lastReadingAt is null || gapStart < lastReadingAt) ? gapStart : lastReadingAt;
-        var minutes = GetMinutes(windowStart, now);
+        var nowUtc = DateTime.UtcNow;
+        var windowStartUtc = gapStartUtc is not null && (lastReadingAtUtc is null || gapStartUtc < lastReadingAtUtc) ? gapStartUtc : lastReadingAtUtc;
+        var minutes = GetMinutes(windowStartUtc, nowUtc);
         var maxCount = GetMaxCount(minutes);
 
         var values = await dexcomService.ReadPublisherLatestGlucoseValuesAsync(sessionId,
             new ReadPublisherLatestGlucoseValuesRequestDto { Minutes = minutes, MaxCount = maxCount }, cancellationToken);
         var readings = values
-            .Select(x => new CreateGlucoseReadingDto { Timestamp = x.WallTime.UtcDateTime, ValueMgdl = x.Value, Trend = x.Trend.ToString() })
+            .Select(x => new CreateGlucoseReadingDto { TimestampUtc = x.WallTime.UtcDateTime, ValueMgdl = x.Value, Trend = x.Trend.ToString() })
             .ToList();
         var added = await glucoseReadingRepository.AddMissingAsync(memberId, readings, cancellationToken);
 
-        var newest = readings.Count == 0 ? lastReadingAt : Max(lastReadingAt, readings.Max(x => x.Timestamp));
-        var nextSyncAt = GetNextSyncAt(newest, now);
+        var newestUtc = readings.Count == 0 ? lastReadingAtUtc : Max(lastReadingAtUtc, readings.Max(x => x.TimestampUtc));
+        var nextSyncAtUtc = GetNextSyncAt(newestUtc, nowUtc);
         await familyMemberRepository.UpdateSyncStateAsync(memberId, new UpdateFamilyMemberSyncStateDto
         {
-            LastReadingAt = newest,
-            LastSyncAt = now,
-            NextSyncAt = nextSyncAt,
-            LastGapCheckAt = gapCheckedAt
+            LastReadingAtUtc = newestUtc,
+            LastSyncAtUtc = nowUtc,
+            NextSyncAtUtc = nextSyncAtUtc,
+            LastGapCheckAtUtc = gapCheckedAtUtc
         }, cancellationToken);
 
         logger.LogInformation(
-            "Family sync {MemberId}: asked for {Minutes} minutes and {MaxCount} values{GapFill:l}, got {Received}, {Added} new, next sync {NextSyncAt:u}",
-            memberId, minutes, maxCount, windowStart != lastReadingAt ? " (gap fill)" : string.Empty, readings.Count, added, nextSyncAt);
+            "Family sync {MemberId}: asked for {Minutes} minutes and {MaxCount} values{GapFill:l}, got {Received}, {Added} new, next sync {NextSyncAtUtc:u}",
+            memberId, minutes, maxCount, windowStartUtc != lastReadingAtUtc ? " (gap fill)" : string.Empty, readings.Count, added, nextSyncAtUtc);
         return added;
     }
 
     // Minutter siden den nyeste gemte værdi + 1, så den nyeste værdi altid er med. Uden værdier hentes hele døgnet.
-    private static int GetMinutes(DateTime? lastReadingAt, DateTime now) =>
-        lastReadingAt is null
+    private static int GetMinutes(DateTime? lastReadingAtUtc, DateTime nowUtc) =>
+        lastReadingAtUtc is null
             ? MaxMinutes
-            : Math.Clamp((int)Math.Ceiling((now - lastReadingAt.Value).TotalMinutes) + 1, 1, MaxMinutes);
+            : Math.Clamp((int)Math.Ceiling((nowUtc - lastReadingAtUtc.Value).TotalMinutes) + 1, 1, MaxMinutes);
 
     // Én værdi pr. 5 minutter i perioden + 1, højst et døgn.
     private static int GetMaxCount(int minutes) =>
         Math.Clamp((int)Math.Ceiling(minutes / (double)MinutesPerReading) + 1, 1, MaxReadings);
 
     // Næste kald: når den næste værdi forventes. Er den forsinket, spørges der sjældnere, jo længere tid der er gået.
-    private static DateTime GetNextSyncAt(DateTime? newest, DateTime now)
+    private static DateTime GetNextSyncAt(DateTime? newestUtc, DateTime nowUtc)
     {
-        if (newest is null)
+        if (newestUtc is null)
         {
-            return now + RetryRarely;
+            return nowUtc + RetryRarely;
         }
 
-        var expected = newest.Value + ReadingInterval + UploadDelay;
-        if (expected > now)
+        var expectedUtc = newestUtc.Value + ReadingInterval + UploadDelay;
+        if (expectedUtc > nowUtc)
         {
-            return expected;
+            return expectedUtc;
         }
 
-        var age = now - newest.Value;
-        return now + (age < SoonLimit ? RetrySoon : age < LaterLimit ? RetryLater : RetryRarely);
+        var age = nowUtc - newestUtc.Value;
+        return nowUtc + (age < SoonLimit ? RetrySoon : age < LaterLimit ? RetryLater : RetryRarely);
     }
 
     // Forkert login og låst konto er forventede udfald og bliver en årsag. Alle andre Dexcom-fejl kastes videre.

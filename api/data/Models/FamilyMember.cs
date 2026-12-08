@@ -14,15 +14,15 @@ public class FamilyMember : EntityBase
 
     public FamilyMemberStatus Status { get; set; } = FamilyMemberStatus.Active;
     public FamilyMemberStatusReason? StatusReason { get; set; }
-    public DateTime StatusChangedAt { get; set; }
+    public DateTime StatusChangedAtUtc { get; set; }
 
-    public DateTime? LastReadingAt { get; set; }
-    public DateTime? LastSyncAt { get; set; }
-    public DateTime NextSyncAt { get; set; }
+    public DateTime? LastReadingAtUtc { get; set; }
+    public DateTime? LastSyncAtUtc { get; set; }
+    public DateTime NextSyncAtUtc { get; set; }
 
     /// <summary>Sidste gang workeren ledte efter huller i det seneste døgn, eller null.</summary>
-    public DateTime? LastGapCheckAt { get; set; }
+    public DateTime? LastGapCheckAtUtc { get; set; }
 
     /// <summary>Sidste login-forsøg hos Dexcom (godkendt eller afvist), eller null.</summary>
-    public DateTime? LastLoginAttemptAt { get; set; }
+    public DateTime? LastLoginAttemptAtUtc { get; set; }
 }

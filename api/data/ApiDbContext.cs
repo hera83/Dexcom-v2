@@ -17,17 +17,17 @@ public class ApiDbContext(DbContextOptions<ApiDbContext> options) : DbContext(op
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        var now = DateTime.UtcNow;
+        var nowUtc = DateTime.UtcNow;
         foreach (var entry in ChangeTracker.Entries<EntityBase>())
         {
             if (entry.State == EntityState.Added)
             {
-                entry.Entity.CreatedAt = now;
+                entry.Entity.CreatedAtUtc = nowUtc;
             }
 
             if (entry.State is EntityState.Added or EntityState.Modified)
             {
-                entry.Entity.UpdatedAt = now;
+                entry.Entity.UpdatedAtUtc = nowUtc;
             }
         }
 

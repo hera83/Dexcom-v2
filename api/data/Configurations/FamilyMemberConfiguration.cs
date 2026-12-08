@@ -24,14 +24,14 @@ public class FamilyMemberConfiguration : IEntityTypeConfiguration<FamilyMember>
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.StatusReason).HasConversion<string>().HasMaxLength(30);
 
-        builder.Property(x => x.StatusChangedAt).HasConversion(Utc);
-        builder.Property(x => x.LastReadingAt).HasConversion(NullableUtc);
-        builder.Property(x => x.LastSyncAt).HasConversion(NullableUtc);
-        builder.Property(x => x.NextSyncAt).HasConversion(Utc);
-        builder.Property(x => x.LastGapCheckAt).HasConversion(NullableUtc);
-        builder.Property(x => x.LastLoginAttemptAt).HasConversion(NullableUtc);
-        builder.Property(x => x.CreatedAt).HasConversion(Utc);
-        builder.Property(x => x.UpdatedAt).HasConversion(Utc);
+        builder.Property(x => x.StatusChangedAtUtc).HasConversion(Utc);
+        builder.Property(x => x.LastReadingAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.LastSyncAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.NextSyncAtUtc).HasConversion(Utc);
+        builder.Property(x => x.LastGapCheckAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.LastLoginAttemptAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.CreatedAtUtc).HasConversion(Utc);
+        builder.Property(x => x.UpdatedAtUtc).HasConversion(Utc);
 
         builder.HasOne(x => x.ApiKey)
             .WithMany()
@@ -44,6 +44,6 @@ public class FamilyMemberConfiguration : IEntityTypeConfiguration<FamilyMember>
         builder.HasIndex(x => x.DexcomAccountId).IsUnique();
 
         // Workerens opslag af medlemmer, der skal hentes.
-        builder.HasIndex(x => new { x.Status, x.NextSyncAt });
+        builder.HasIndex(x => new { x.Status, x.NextSyncAtUtc });
     }
 }

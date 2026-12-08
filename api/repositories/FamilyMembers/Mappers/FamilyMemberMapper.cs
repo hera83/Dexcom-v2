@@ -18,14 +18,14 @@ public static class FamilyMemberMapper
         DexcomAccountId = x.DexcomAccountId,
         Status = x.Status,
         StatusReason = x.StatusReason,
-        StatusChangedAt = x.StatusChangedAt,
-        LastReadingAt = x.LastReadingAt,
-        LastSyncAt = x.LastSyncAt,
-        NextSyncAt = x.NextSyncAt,
-        LastGapCheckAt = x.LastGapCheckAt,
-        LastLoginAttemptAt = x.LastLoginAttemptAt,
-        CreatedAt = x.CreatedAt,
-        UpdatedAt = x.UpdatedAt
+        StatusChangedAtUtc = x.StatusChangedAtUtc,
+        LastReadingAtUtc = x.LastReadingAtUtc,
+        LastSyncAtUtc = x.LastSyncAtUtc,
+        NextSyncAtUtc = x.NextSyncAtUtc,
+        LastGapCheckAtUtc = x.LastGapCheckAtUtc,
+        LastLoginAttemptAtUtc = x.LastLoginAttemptAtUtc,
+        CreatedAtUtc = x.CreatedAtUtc,
+        UpdatedAtUtc = x.UpdatedAtUtc
     };
 
     public static FamilyMemberDto ToDto(this FamilyMember entity, ISecretProtector protector) => new()
@@ -37,14 +37,14 @@ public static class FamilyMemberMapper
         DexcomAccountId = entity.DexcomAccountId,
         Status = entity.Status,
         StatusReason = entity.StatusReason,
-        StatusChangedAt = entity.StatusChangedAt,
-        LastReadingAt = entity.LastReadingAt,
-        LastSyncAt = entity.LastSyncAt,
-        NextSyncAt = entity.NextSyncAt,
-        LastGapCheckAt = entity.LastGapCheckAt,
-        LastLoginAttemptAt = entity.LastLoginAttemptAt,
-        CreatedAt = entity.CreatedAt,
-        UpdatedAt = entity.UpdatedAt
+        StatusChangedAtUtc = entity.StatusChangedAtUtc,
+        LastReadingAtUtc = entity.LastReadingAtUtc,
+        LastSyncAtUtc = entity.LastSyncAtUtc,
+        NextSyncAtUtc = entity.NextSyncAtUtc,
+        LastGapCheckAtUtc = entity.LastGapCheckAtUtc,
+        LastLoginAttemptAtUtc = entity.LastLoginAttemptAtUtc,
+        CreatedAtUtc = entity.CreatedAtUtc,
+        UpdatedAtUtc = entity.UpdatedAtUtc
     };
 
     public static FamilyMemberCredentialsDto ToCredentialsDto(this FamilyMember entity, ISecretProtector protector) => new()
@@ -60,7 +60,7 @@ public static class FamilyMemberMapper
             : null
     };
 
-    public static FamilyMember ToEntity(this CreateFamilyMemberDto dto, ISecretProtector protector, DateTime now) => new()
+    public static FamilyMember ToEntity(this CreateFamilyMemberDto dto, ISecretProtector protector, DateTime nowUtc) => new()
     {
         ApiKeyId = dto.ApiKeyId,
         Name = dto.Name.Trim(),
@@ -70,12 +70,12 @@ public static class FamilyMemberMapper
         SessionIdEncrypted = protector.Protect(dto.SessionId.ToString()),
         Status = FamilyMemberStatus.Active,
         StatusReason = null,
-        StatusChangedAt = now,
-        NextSyncAt = dto.NextSyncAt,
-        LastLoginAttemptAt = now
+        StatusChangedAtUtc = nowUtc,
+        NextSyncAtUtc = dto.NextSyncAtUtc,
+        LastLoginAttemptAtUtc = nowUtc
     };
 
-    public static void ApplyTo(this UpdateFamilyMemberDto dto, FamilyMember entity, ISecretProtector protector, DateTime now)
+    public static void ApplyTo(this UpdateFamilyMemberDto dto, FamilyMember entity, ISecretProtector protector, DateTime nowUtc)
     {
         entity.Name = dto.Name.Trim();
 
@@ -92,44 +92,44 @@ public static class FamilyMemberMapper
         // En ny session betyder, at Dexcom har godkendt login, så medlemmet er aktivt igen.
         if (dto.SessionId is not null)
         {
-            ApplySession(entity, dto.SessionId.Value, protector, now);
+            ApplySession(entity, dto.SessionId.Value, protector, nowUtc);
         }
     }
 
     // Et godkendt login: ny session, og medlemmet er aktivt.
-    public static void ApplySession(FamilyMember entity, Guid sessionId, ISecretProtector protector, DateTime loginAt)
+    public static void ApplySession(FamilyMember entity, Guid sessionId, ISecretProtector protector, DateTime loginAtUtc)
     {
         entity.SessionIdEncrypted = protector.Protect(sessionId.ToString());
-        entity.LastLoginAttemptAt = loginAt;
+        entity.LastLoginAttemptAtUtc = loginAtUtc;
         if (entity.Status != FamilyMemberStatus.Active)
         {
             entity.Status = FamilyMemberStatus.Active;
             entity.StatusReason = null;
-            entity.StatusChangedAt = loginAt;
+            entity.StatusChangedAtUtc = loginAtUtc;
         }
     }
 
     // Et afvist login: medlemmet er passivt, og sessionen er væk.
-    public static void ApplyPassive(FamilyMember entity, FamilyMemberStatusReason reason, DateTime loginAttemptAt)
+    public static void ApplyPassive(FamilyMember entity, FamilyMemberStatusReason reason, DateTime loginAttemptAtUtc)
     {
         entity.SessionIdEncrypted = null;
-        entity.LastLoginAttemptAt = loginAttemptAt;
+        entity.LastLoginAttemptAtUtc = loginAttemptAtUtc;
         if (entity.Status != FamilyMemberStatus.Passive || entity.StatusReason != reason)
         {
             entity.Status = FamilyMemberStatus.Passive;
             entity.StatusReason = reason;
-            entity.StatusChangedAt = loginAttemptAt;
+            entity.StatusChangedAtUtc = loginAttemptAtUtc;
         }
     }
 
     public static void ApplyTo(this UpdateFamilyMemberSyncStateDto dto, FamilyMember entity)
     {
-        entity.LastReadingAt = dto.LastReadingAt;
-        entity.LastSyncAt = dto.LastSyncAt;
-        entity.NextSyncAt = dto.NextSyncAt;
-        if (dto.LastGapCheckAt is not null)
+        entity.LastReadingAtUtc = dto.LastReadingAtUtc;
+        entity.LastSyncAtUtc = dto.LastSyncAtUtc;
+        entity.NextSyncAtUtc = dto.NextSyncAtUtc;
+        if (dto.LastGapCheckAtUtc is not null)
         {
-            entity.LastGapCheckAt = dto.LastGapCheckAt;
+            entity.LastGapCheckAtUtc = dto.LastGapCheckAtUtc;
         }
     }
 }

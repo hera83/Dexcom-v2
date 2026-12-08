@@ -3,7 +3,7 @@ namespace api.Repositories.GlucoseReadings.Dtos;
 public class GlucoseReadingDto
 {
     /// <summary>Målingens tidspunkt i UTC.</summary>
-    public DateTime Timestamp { get; set; }
+    public DateTime TimestampUtc { get; set; }
 
     /// <summary>Værdien i mg/dL.</summary>
     public int ValueMgdl { get; set; }

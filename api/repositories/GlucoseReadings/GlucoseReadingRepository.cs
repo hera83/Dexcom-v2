@@ -10,8 +10,8 @@ public class GlucoseReadingRepository(ApiDbContext dbContext) : IGlucoseReadingR
 {
     public Task<List<GlucoseReadingDto>> GetByMemberAsync(Guid familyMemberId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) =>
         dbContext.GlucoseReadings.AsNoTracking()
-            .Where(x => x.FamilyMemberId == familyMemberId && x.Timestamp >= fromUtc && x.Timestamp < toUtc)
-            .OrderBy(x => x.Timestamp)
+            .Where(x => x.FamilyMemberId == familyMemberId && x.TimestampUtc >= fromUtc && x.TimestampUtc < toUtc)
+            .OrderBy(x => x.TimestampUtc)
             .Select(GlucoseReadingMapper.ToDtoExpression)
             .ToListAsync(cancellationToken);
 
@@ -25,7 +25,7 @@ public class GlucoseReadingRepository(ApiDbContext dbContext) : IGlucoseReadingR
     {
         // Én forespørgsel med optællingen i SQL, så værdierne ikke skal hentes ind i hukommelsen.
         var statistics = await dbContext.GlucoseReadings.AsNoTracking()
-            .Where(x => x.FamilyMemberId == familyMemberId && x.Timestamp >= fromUtc && x.Timestamp < toUtc)
+            .Where(x => x.FamilyMemberId == familyMemberId && x.TimestampUtc >= fromUtc && x.TimestampUtc < toUtc)
             .GroupBy(x => 1)
             .Select(g => new GlucoseStatisticsDto
             {
@@ -45,9 +45,9 @@ public class GlucoseReadingRepository(ApiDbContext dbContext) : IGlucoseReadingR
 
     public Task<List<DateTime>> GetTimestampsSinceAsync(Guid familyMemberId, DateTime fromUtc, CancellationToken cancellationToken = default) =>
         dbContext.GlucoseReadings.AsNoTracking()
-            .Where(x => x.FamilyMemberId == familyMemberId && x.Timestamp >= fromUtc)
-            .OrderBy(x => x.Timestamp)
-            .Select(x => x.Timestamp)
+            .Where(x => x.FamilyMemberId == familyMemberId && x.TimestampUtc >= fromUtc)
+            .OrderBy(x => x.TimestampUtc)
+            .Select(x => x.TimestampUtc)
             .ToListAsync(cancellationToken);
 
     public async Task<int> AddMissingAsync(
@@ -62,20 +62,20 @@ public class GlucoseReadingRepository(ApiDbContext dbContext) : IGlucoseReadingR
 
         // Én måling pr. tidspunkt, også hvis Dexcom sender det samme tidspunkt to gange.
         var unique = readings
-            .GroupBy(x => x.Timestamp)
+            .GroupBy(x => x.TimestampUtc)
             .Select(x => x.First())
             .ToList();
-        var from = unique.Min(x => x.Timestamp);
-        var to = unique.Max(x => x.Timestamp);
+        var from = unique.Min(x => x.TimestampUtc);
+        var to = unique.Max(x => x.TimestampUtc);
 
         var existing = await dbContext.GlucoseReadings.AsNoTracking()
-            .Where(x => x.FamilyMemberId == familyMemberId && x.Timestamp >= from && x.Timestamp <= to)
-            .Select(x => x.Timestamp)
+            .Where(x => x.FamilyMemberId == familyMemberId && x.TimestampUtc >= from && x.TimestampUtc <= to)
+            .Select(x => x.TimestampUtc)
             .ToListAsync(cancellationToken);
         var known = existing.ToHashSet();
 
         var entities = unique
-            .Where(x => !known.Contains(x.Timestamp))
+            .Where(x => !known.Contains(x.TimestampUtc))
             .Select(x => x.ToEntity(familyMemberId))
             .ToList();
         if (entities.Count == 0)

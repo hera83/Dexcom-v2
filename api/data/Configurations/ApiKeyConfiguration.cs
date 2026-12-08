@@ -23,9 +23,9 @@ public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
         builder.Property(x => x.ContactNote).HasMaxLength(1000);
         builder.HasIndex(x => x.KeyHash).IsUnique();
 
-        builder.Property(x => x.ExpiresAt).HasConversion(NullableUtc);
-        builder.Property(x => x.RolledOverAt).HasConversion(NullableUtc);
-        builder.Property(x => x.CreatedAt).HasConversion(Utc);
-        builder.Property(x => x.UpdatedAt).HasConversion(Utc);
+        builder.Property(x => x.ExpiresAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.RolledOverAtUtc).HasConversion(NullableUtc);
+        builder.Property(x => x.CreatedAtUtc).HasConversion(Utc);
+        builder.Property(x => x.UpdatedAtUtc).HasConversion(Utc);
     }
 }

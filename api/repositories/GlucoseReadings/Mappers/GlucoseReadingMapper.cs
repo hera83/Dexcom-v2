@@ -8,7 +8,7 @@ public static class GlucoseReadingMapper
 {
     public static readonly Expression<Func<GlucoseReading, GlucoseReadingDto>> ToDtoExpression = x => new GlucoseReadingDto
     {
-        Timestamp = x.Timestamp,
+        TimestampUtc = x.TimestampUtc,
         ValueMgdl = x.ValueMgdl,
         Trend = x.Trend
     };
@@ -20,7 +20,7 @@ public static class GlucoseReadingMapper
     public static GlucoseReading ToEntity(this CreateGlucoseReadingDto dto, Guid familyMemberId) => new()
     {
         FamilyMemberId = familyMemberId,
-        Timestamp = DateTime.SpecifyKind(dto.Timestamp, DateTimeKind.Utc),
+        TimestampUtc = DateTime.SpecifyKind(dto.TimestampUtc, DateTimeKind.Utc),
         ValueMgdl = dto.ValueMgdl,
         Trend = dto.Trend
     };

@@ -8,6 +8,6 @@ public class ApiKey : EntityBase
     public bool IsActive { get; set; } = true;
     public string? ContactName { get; set; }
     public string? ContactNote { get; set; }
-    public DateTime? ExpiresAt { get; set; }
-    public DateTime? RolledOverAt { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
+    public DateTime? RolledOverAtUtc { get; set; }
 }

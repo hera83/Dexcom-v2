@@ -16,11 +16,11 @@
 | `DexcomAccountExistsAsync(Guid dexcomAccountId)` | Om Dexcom-kontoen allerede er medlem af en familie. |
 | `CreateAsync(CreateFamilyMemberDto dto)` | Opretter et aktivt medlem og krypterer login og session. |
 | `UpdateAsync(Guid id, UpdateFamilyMemberDto dto)` | Retter navnet og evt. login. Med `SessionId` gemmes den nye session, og medlemmet bliver aktivt. `null`, hvis medlemmet ikke findes. |
-| `UpdateSyncStateAsync(Guid id, UpdateFamilyMemberSyncStateDto dto)` | Gemmer `LastReadingAt`, `LastSyncAt`, `NextSyncAt` og evt. `LastGapCheckAt` efter en hentning. `false`, hvis medlemmet ikke findes. |
-| `PostponeSyncAsync(Guid id, DateTime nextSyncAt)` | Udskyder næste hentning, fx efter en fejl. `false`, hvis medlemmet ikke findes. |
-| `SetSessionAsync(Guid id, Guid sessionId, DateTime loginAt)` | Gemmer en ny session efter et godkendt login og sætter `LastLoginAttemptAt`. Et passivt medlem bliver aktivt. |
-| `SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAt)` | Gør medlemmet passivt med årsagen, sletter sessionen og sætter `LastLoginAttemptAt`. |
-| `GetDueForSyncAsync(DateTime now, DateTime passiveRetryBefore)` | Id'erne på aktive medlemmer med `NextSyncAt` ≤ `now` og passive medlemmer med `LastLoginAttemptAt` ≤ `passiveRetryBefore`, sorteret efter `NextSyncAt`. Kun medlemmer, hvis nøgle er aktiv og ikke udløbet. |
+| `UpdateSyncStateAsync(Guid id, UpdateFamilyMemberSyncStateDto dto)` | Gemmer `LastReadingAtUtc`, `LastSyncAtUtc`, `NextSyncAtUtc` og evt. `LastGapCheckAtUtc` efter en hentning. `false`, hvis medlemmet ikke findes. |
+| `PostponeSyncAsync(Guid id, DateTime nextSyncAtUtc)` | Udskyder næste hentning, fx efter en fejl. `false`, hvis medlemmet ikke findes. |
+| `SetSessionAsync(Guid id, Guid sessionId, DateTime loginAtUtc)` | Gemmer en ny session efter et godkendt login og sætter `LastLoginAttemptAtUtc`. Et passivt medlem bliver aktivt. |
+| `SetPassiveAsync(Guid id, FamilyMemberStatusReason reason, DateTime loginAttemptAtUtc)` | Gør medlemmet passivt med årsagen, sletter sessionen og sætter `LastLoginAttemptAtUtc`. |
+| `GetDueForSyncAsync(DateTime nowUtc, DateTime passiveRetryBeforeUtc)` | Id'erne på aktive medlemmer med `NextSyncAtUtc` ≤ `nowUtc` og passive medlemmer med `LastLoginAttemptAtUtc` ≤ `passiveRetryBeforeUtc`, sorteret efter `NextSyncAtUtc`. Kun medlemmer, hvis nøgle er aktiv og ikke udløbet. |
 | `DeleteInFamilyAsync(Guid apiKeyId, Guid id)` | Sletter medlemmet og (via cascade delete) dets værdier. `false`, hvis det ikke findes i familien. |
 
 ## Faldgruber

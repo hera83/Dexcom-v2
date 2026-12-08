@@ -15,9 +15,9 @@ public class GlucoseReadingConfiguration : IEntityTypeConfiguration<GlucoseReadi
     {
         builder.Property(x => x.Trend).HasMaxLength(20);
 
-        builder.Property(x => x.Timestamp).HasConversion(Utc);
-        builder.Property(x => x.CreatedAt).HasConversion(Utc);
-        builder.Property(x => x.UpdatedAt).HasConversion(Utc);
+        builder.Property(x => x.TimestampUtc).HasConversion(Utc);
+        builder.Property(x => x.CreatedAtUtc).HasConversion(Utc);
+        builder.Property(x => x.UpdatedAtUtc).HasConversion(Utc);
 
         builder.HasOne(x => x.FamilyMember)
             .WithMany()
@@ -25,6 +25,6 @@ public class GlucoseReadingConfiguration : IEntityTypeConfiguration<GlucoseReadi
             .OnDelete(DeleteBehavior.Cascade);
 
         // Samme måling gemmes aldrig to gange. Indexet bruges også til opslag pr. medlem og tidsrum.
-        builder.HasIndex(x => new { x.FamilyMemberId, x.Timestamp }).IsUnique();
+        builder.HasIndex(x => new { x.FamilyMemberId, x.TimestampUtc }).IsUnique();
     }
 }

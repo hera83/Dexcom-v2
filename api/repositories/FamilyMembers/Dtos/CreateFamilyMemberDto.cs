@@ -11,5 +11,5 @@ public class CreateFamilyMemberDto
     public Guid SessionId { get; set; }
 
     /// <summary>Hvornår workeren tidligst må hente medlemmet.</summary>
-    public DateTime NextSyncAt { get; set; }
+    public DateTime NextSyncAtUtc { get; set; }
 }
