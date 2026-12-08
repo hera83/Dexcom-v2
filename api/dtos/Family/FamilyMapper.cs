@@ -87,11 +87,11 @@ public static class FamilyMapper
         AccountName = member.AccountName,
         Status = member.Status.ToString(),
         StatusReason = member.StatusReason?.ToString(),
-        StatusChangedAt = member.StatusChangedAt,
-        LastReadingAt = member.LastReadingAt,
-        LastSyncAt = member.LastSyncAt,
-        CreatedAt = member.CreatedAt,
-        UpdatedAt = member.UpdatedAt
+        StatusChangedAtUtc = member.StatusChangedAt,
+        LastReadingAtUtc = member.LastReadingAt,
+        LastSyncAtUtc = member.LastSyncAt,
+        CreatedAtUtc = member.CreatedAt,
+        UpdatedAtUtc = member.UpdatedAt
     };
 
     public static GetByIdFamilyResponseDto ToGetByIdFamilyResponseDto(this FamilyMemberDto member) => new()
@@ -101,11 +101,11 @@ public static class FamilyMapper
         AccountName = member.AccountName,
         Status = member.Status.ToString(),
         StatusReason = member.StatusReason?.ToString(),
-        StatusChangedAt = member.StatusChangedAt,
-        LastReadingAt = member.LastReadingAt,
-        LastSyncAt = member.LastSyncAt,
-        CreatedAt = member.CreatedAt,
-        UpdatedAt = member.UpdatedAt
+        StatusChangedAtUtc = member.StatusChangedAt,
+        LastReadingAtUtc = member.LastReadingAt,
+        LastSyncAtUtc = member.LastSyncAt,
+        CreatedAtUtc = member.CreatedAt,
+        UpdatedAtUtc = member.UpdatedAt
     };
 
     public static CreateFamilyResponseDto ToCreateFamilyResponseDto(this FamilyMemberDto member, int importedReadings) => new()
@@ -115,11 +115,11 @@ public static class FamilyMapper
         AccountName = member.AccountName,
         Status = member.Status.ToString(),
         StatusReason = member.StatusReason?.ToString(),
-        StatusChangedAt = member.StatusChangedAt,
-        LastReadingAt = member.LastReadingAt,
-        LastSyncAt = member.LastSyncAt,
-        CreatedAt = member.CreatedAt,
-        UpdatedAt = member.UpdatedAt,
+        StatusChangedAtUtc = member.StatusChangedAt,
+        LastReadingAtUtc = member.LastReadingAt,
+        LastSyncAtUtc = member.LastSyncAt,
+        CreatedAtUtc = member.CreatedAt,
+        UpdatedAtUtc = member.UpdatedAt,
         ImportedReadings = importedReadings
     };
 
@@ -130,11 +130,11 @@ public static class FamilyMapper
         AccountName = member.AccountName,
         Status = member.Status.ToString(),
         StatusReason = member.StatusReason?.ToString(),
-        StatusChangedAt = member.StatusChangedAt,
-        LastReadingAt = member.LastReadingAt,
-        LastSyncAt = member.LastSyncAt,
-        CreatedAt = member.CreatedAt,
-        UpdatedAt = member.UpdatedAt
+        StatusChangedAtUtc = member.StatusChangedAt,
+        LastReadingAtUtc = member.LastReadingAt,
+        LastSyncAtUtc = member.LastSyncAt,
+        CreatedAtUtc = member.CreatedAt,
+        UpdatedAtUtc = member.UpdatedAt
     };
 
     public static UpdateLoginFamilyResponseDto ToUpdateLoginFamilyResponseDto(this FamilyMemberDto member, int importedReadings) => new()
@@ -144,11 +144,11 @@ public static class FamilyMapper
         AccountName = member.AccountName,
         Status = member.Status.ToString(),
         StatusReason = member.StatusReason?.ToString(),
-        StatusChangedAt = member.StatusChangedAt,
-        LastReadingAt = member.LastReadingAt,
-        LastSyncAt = member.LastSyncAt,
-        CreatedAt = member.CreatedAt,
-        UpdatedAt = member.UpdatedAt,
+        StatusChangedAtUtc = member.StatusChangedAt,
+        LastReadingAtUtc = member.LastReadingAt,
+        LastSyncAtUtc = member.LastSyncAt,
+        CreatedAtUtc = member.CreatedAt,
+        UpdatedAtUtc = member.UpdatedAt,
         ImportedReadings = importedReadings
     };
 }

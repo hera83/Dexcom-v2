@@ -30,11 +30,11 @@ public class GetFollowersFollowResponseDto
     public Guid SubscriptionId { get; set; }
 
     [Description("Hvornår følgeren blev inviteret (UTC).")]
-    public DateTime? CreatedAt { get; set; }
+    public DateTime? CreatedAtUtc { get; set; }
 
     [Description("Hvornår følgeren sidst blev ændret hos Dexcom (UTC).")]
-    public DateTime? ModifiedAt { get; set; }
+    public DateTime? ModifiedAtUtc { get; set; }
 
     [Description("Hvornår invitationen udløber (UTC), ca. 7 dage efter den blev sendt. Har kun betydning, mens den ikke er accepteret.")]
-    public DateTime? InviteExpiresAt { get; set; }
+    public DateTime? InviteExpiresAtUtc { get; set; }
 }

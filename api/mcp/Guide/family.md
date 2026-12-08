@@ -12,8 +12,8 @@ Et medlem er en person i familien, som bærer en Dexcom-sensor (CGM) og har sin 
 | `accountName` | Medlemmets Dexcom-brugernavn, e-mail eller telefonnummer. | Udeladt, hvis det ikke kan læses. Kan ikke ændres via MCP. |
 | `status` | `Active`: værdierne hentes. `Passive`: Dexcom afviser login, og der hentes ingen nye værdier. | |
 | `statusReason` | Kun for `Passive`: `InvalidCredentials` (forkert login, fx ny adgangskode), `AccountLocked` (kontoen er låst efter for mange forkerte forsøg) eller `CredentialsUnreadable` (det gemte login kan ikke læses). | |
-| `lastReadingAt` | Tidspunktet for den nyeste gemte værdi (UTC). | |
-| `lastSyncAt` | Den sidste vellykkede hentning fra Dexcom (UTC). | |
+| `lastReadingAtUtc` | Tidspunktet for den nyeste gemte værdi (UTC). | |
+| `lastSyncAtUtc` | Den sidste vellykkede hentning fra Dexcom (UTC). | |
 
 ### Glukoseværdi (`family_get_values`)
 | Felt | Betydning |

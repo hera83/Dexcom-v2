@@ -16,9 +16,9 @@ API-nøglen bestemmer, hvad en klient kan, både i REST-API'et og i MCP. Der er 
 | `keyPreview` | Nøglens første 12 tegn, så den kan genkendes. | |
 | `isActive` | Om nøglen virker. `false` slår den fra uden at slette den. | |
 | `contactName`, `contactNote` | Kontaktperson og note. | Valgfri, højst 200 og 1000 tegn. |
-| `expiresAt` | Hvornår nøglen holder op med at virke (UTC). | Valgfri. Uden værdi udløber den aldrig. |
-| `rolledOverAt` | Hvornår nøglen sidst fik en ny værdi med `keys_rollover` (UTC). | |
-| `createdAt`, `updatedAt` | Hvornår nøglen blev oprettet og sidst ændret (UTC). | |
+| `expiresAtUtc` | Hvornår nøglen holder op med at virke (UTC). | Valgfri. Uden værdi udløber den aldrig. Et tidspunkt med offset (fx `+01:00`) omregnes til UTC, og et uden tidszone regnes som UTC. |
+| `rolledOverAtUtc` | Hvornår nøglen sidst fik en ny værdi med `keys_rollover` (UTC). | |
+| `createdAtUtc`, `updatedAtUtc` | Hvornår nøglen blev oprettet og sidst ændret (UTC). | |
 
 ## Regler
 - **Den rå nøgle vises kun én gang**, i svaret fra `keys_create` og `keys_rollover`. Giv den direkte til brugeren, og gentag den ikke senere i samtalen. Kan den ikke findes igen, så lav en rollover.
@@ -32,7 +32,7 @@ API-nøglen bestemmer, hvad en klient kan, både i REST-API'et og i MCP. Der er 
 
 ### Udsted en nøgle (opret en familie)
 1. `keys_get_all`: tjek, at familien ikke allerede har en nøgle.
-2. `keys_create` med `{ "name": "<familiens navn>" }` og evt. `contactName`, `contactNote` og `expiresAt`.
+2. `keys_create` med `{ "name": "<familiens navn>" }` og evt. `contactName`, `contactNote` og `expiresAtUtc`.
 3. Giv den rå nøgle fra feltet `key` direkte til brugeren, og sig, at den kun vises denne ene gang. Medlemmerne tilføjes af familien via API'et (`Family/Create`), fordi det kræver medlemmets Dexcom-adgangskode.
 
 ### Rul en nøgle over
@@ -56,7 +56,7 @@ Kald `keys_create` med `{ "request": { "name": "Familien Hansen", "contactName":
   "keyPreview": "ak_3f9c1d2e…",
   "isActive": true,
   "contactName": "Mette",
-  "createdAt": "2026-12-08T19:20:00Z",
-  "updatedAt": "2026-12-08T19:20:00Z"
+  "createdAtUtc": "2026-12-08T19:20:00Z",
+  "updatedAtUtc": "2026-12-08T19:20:00Z"
 }
 ```

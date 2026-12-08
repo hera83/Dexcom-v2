@@ -19,6 +19,6 @@ public class CreateKeysRequestDto
     [StringLength(1000)]
     public string? ContactNote { get; set; }
 
-    [Description("Hvornår nøglen holder op med at virke (UTC), eller null for aldrig.")]
-    public DateTime? ExpiresAt { get; set; }
+    [Description("Hvornår nøglen holder op med at virke (UTC, ISO 8601), eller null for aldrig. Et tidspunkt med offset (fx +01:00) omregnes til UTC, og et tidspunkt uden tidszone regnes som UTC.")]
+    public DateTime? ExpiresAtUtc { get; set; }
 }

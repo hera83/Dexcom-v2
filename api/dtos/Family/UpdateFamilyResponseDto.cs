@@ -21,17 +21,17 @@ public class UpdateFamilyResponseDto
     public string? StatusReason { get; set; }
 
     [Description("Hvornår Status sidst skiftede (UTC).")]
-    public DateTime StatusChangedAt { get; set; }
+    public DateTime StatusChangedAtUtc { get; set; }
 
     [Description("Tidspunktet for den nyeste gemte glukoseværdi (UTC), eller null, hvis der ingen værdier er.")]
-    public DateTime? LastReadingAt { get; set; }
+    public DateTime? LastReadingAtUtc { get; set; }
 
     [Description("Den sidste vellykkede hentning fra Dexcom (UTC), eller null.")]
-    public DateTime? LastSyncAt { get; set; }
+    public DateTime? LastSyncAtUtc { get; set; }
 
     [Description("Hvornår medlemmet blev tilføjet (UTC).")]
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     [Description("Hvornår medlemmet sidst blev ændret (UTC).")]
-    public DateTime UpdatedAt { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
 }

@@ -12,7 +12,7 @@ En følger er en person, der ser et medlems glukoseværdier og får alarmer i ap
 | `displayName` | Det navn, følgeren ser medlemmet under. |
 | `isEnabled` | `true`, når følgeren får data. `false` for en invitation, der ikke er accepteret endnu, og for en følger, der er slået fra i Dexcom-appen. |
 | `state` | Dexcoms tilstand som tal. Set indtil nu: 2 = invitation ikke accepteret, 6 = slået til, 7 = slået fra. |
-| `inviteExpiresAt` | Hvornår invitationen udløber (ca. 7 dage efter, den blev sendt). Har kun betydning, mens den ikke er accepteret. |
+| `inviteExpiresAtUtc` | Hvornår invitationen udløber (UTC), ca. 7 dage efter, den blev sendt. Har kun betydning, mens den ikke er accepteret. |
 
 ### Invitation (`follow_invite`)
 | Felt | Betydning | Regler |

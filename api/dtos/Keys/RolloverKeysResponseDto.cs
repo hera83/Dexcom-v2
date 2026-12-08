@@ -27,14 +27,14 @@ public class RolloverKeysResponseDto
     public string? ContactNote { get; set; }
 
     [Description("Hvornår nøglen holder op med at virke (UTC), eller null for aldrig.")]
-    public DateTime? ExpiresAt { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
 
     [Description("Hvornår nøglen blev oprettet (UTC).")]
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     [Description("Hvornår nøglen sidst blev ændret (UTC).")]
-    public DateTime UpdatedAt { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
 
     [Description("Hvornår nøglen sidst fik en ny værdi med Keys/Rollover (UTC), eller null.")]
-    public DateTime? RolledOverAt { get; set; }
+    public DateTime? RolledOverAtUtc { get; set; }
 }

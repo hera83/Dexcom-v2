@@ -9,7 +9,7 @@
 | `timestampUtc` | Serverens tid i UTC (ISO 8601). |
 
 ## Regler
-- `health_get` tjekker kun, at serveren svarer. Den kalder ikke Dexcom og siger ikke noget om, hvorvidt medlemmernes værdier bliver hentet. Det ser du på `lastSyncAt` og `lastReadingAt` med `family_get_all`.
+- `health_get` tjekker kun, at serveren svarer. Den kalder ikke Dexcom og siger ikke noget om, hvorvidt medlemmernes værdier bliver hentet. Det ser du på `lastSyncAtUtc` og `lastReadingAtUtc` med `family_get_all`.
 - Serverens tid er UTC. Vis den i dansk tid (Europe/Copenhagen) for brugeren.
 
 ## Arbejdsgange

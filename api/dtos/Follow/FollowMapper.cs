@@ -16,9 +16,9 @@ public static class FollowMapper
         IsMonitoringSessionActive = follower.IsMonitoringSessionActive,
         Permissions = follower.Permissions,
         SubscriptionId = follower.SubscriptionId,
-        CreatedAt = follower.DateTimeCreated?.UtcDateTime,
-        ModifiedAt = follower.DateTimeModified?.UtcDateTime,
-        InviteExpiresAt = follower.InviteExpires?.UtcDateTime
+        CreatedAtUtc = follower.DateTimeCreated?.UtcDateTime,
+        ModifiedAtUtc = follower.DateTimeModified?.UtcDateTime,
+        InviteExpiresAtUtc = follower.InviteExpires?.UtcDateTime
     };
 
     public static InviteFollowerDto ToInviteFollowerDto(this InviteFollowRequestDto request) => new()

@@ -18,7 +18,7 @@ public class FamilyPrompts
     public static string Status() => """
         Giv et kort overblik over familiens glukoseværdier lige nu. Følg trinene:
 
-        1. Kald `family_get_all`. Notér hvert medlems `id`, `name`, `status` og `lastReadingAt`.
+        1. Kald `family_get_all`. Notér hvert medlems `id`, `name`, `status` og `lastReadingAtUtc`.
         2. For hvert medlem med status `Active`: kald `family_get_values` med medlemmets id og `request` med `fromUtc` = nu minus 1 time (UTC). Den sidste værdi i `items` er den nyeste. Notér værdi, `trend` og tidspunkt.
         3. For hvert medlem med status `Passive`: notér `statusReason`, og at der ikke kommer nye værdier, før en person giver medlemmet nyt login via API'et. Bed aldrig om en adgangskode.
         4. Vis én linje pr. medlem: navn, nyeste værdi i mmol/L, trend i ord (fx stiger, stabil, falder) og hvor mange minutter siden målingen var, i dansk tid. Er den nyeste værdi mere end 15 minutter gammel, så skriv, at medlemmet er uden for rækkevidde, og vis den sidste værdi og hvornår den blev målt.
