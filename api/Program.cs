@@ -77,6 +77,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<ApiKeySecuritySchemeTransformer>();
+    options.AddOperationTransformer<AccessDescriptionTransformer>();
     options.AddDocumentTransformer((document, _, _) =>
     {
         document.Info.Title = apiName;
